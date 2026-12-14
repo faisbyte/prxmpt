@@ -1,3 +1,4 @@
+import { tokensRouter } from "~/server/api/routers/tokens";
 import { userRouter } from "~/server/api/routers/user";
 import {
   createCallerFactory,
@@ -7,6 +8,7 @@ import {
 
 export const appRouter = createTRPCRouter({
   health: publicProcedure.query(() => ({ ok: true })),
+  tokens: tokensRouter,
   user: userRouter,
 });
 
