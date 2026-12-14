@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-A contribution-style heatmap of AI chat and coding-agent usage. Users connect Claude Code's OpenTelemetry exporter; the server keeps per-day counts only. See PLAN.md for milestones and design decisions.
+prxmpt: a contribution-style heatmap of AI chat and coding-agent usage. Users connect Claude Code's OpenTelemetry exporter; the server keeps per-day counts only. See PLAN.md for milestones and design decisions.
 
 ## Commands
 
@@ -10,8 +10,8 @@ pnpm dev            # Next.js dev server on :3000
 pnpm db:generate    # write a migration after editing src/server/db/schema.ts
 pnpm db:migrate     # apply migrations to DATABASE_URL
 pnpm test:unit      # Vitest, pure functions (src/**/*.test.ts)
-pnpm test:int       # Vitest against real Postgres (src/**/*.int.test.ts), resets ai_usage_test
-pnpm test:e2e       # Playwright; builds the app and serves it on :3100 against ai_usage_e2e
+pnpm test:int       # Vitest against real Postgres (src/**/*.int.test.ts), resets prxmpt_test
+pnpm test:e2e       # Playwright; builds the app and serves it on :3100 against prxmpt_e2e
 pnpm format         # Prettier (with Tailwind class sorting)
 pnpm verify         # typecheck + lint (zero warnings) + format check + all Vitest + production build
 ```

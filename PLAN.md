@@ -1,8 +1,10 @@
 # Plan
 
-A public profile with a contribution-style heatmap of how much someone uses AI chatbots and coding agents, plus an SVG badge for a GitHub README. Activity is self-reported: it arrives from the user's own OpenTelemetry exporter.
+prxmpt is a public profile with a contribution-style heatmap of how much someone uses AI chatbots and coding agents, plus an SVG badge for a GitHub README. Activity is self-reported: it arrives from the user's own OpenTelemetry exporter.
 
 ## Decisions
+
+The product was called AI-usage until 2026-12-14. Tokens issued before the rename start with `aiu_`.
 
 | Area          | Choice                                                                | Why                                                                                                                          |
 | ------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -86,7 +88,7 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 
 ## Next steps (out of scope for v1)
 
-- Backfill CLI that reads local session logs (`~/.claude/projects/**/*.jsonl`, Codex session files) for history from before OTel was connected. It would send the same per-day counts through the ingest API.
+- Backfill CLI, published as the `prxmpt` package with a `prxmpt` bin, that reads local session logs (`~/.claude/projects/**/*.jsonl`, Codex session files) for history from before OTel was connected. It would send the same per-day counts through the ingest API.
 - Importers for ChatGPT and Claude.ai data exports.
 - Codex CLI and Gemini CLI event mappings. The receiver is source-agnostic; each tool needs its own attribute allowlist, checked against its docs.
 - OTLP protobuf (`http/protobuf`) so users don't need to override the protocol.

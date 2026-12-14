@@ -47,7 +47,7 @@ export function badgeMarkdown({
     `<a href="${site}/${handle}">`,
     `  <picture>`,
     `    <source media="(prefers-color-scheme: dark)" srcset="${badge}?theme=dark">`,
-    `    <img alt="AI usage for @${handle} (self-reported)" src="${badge}">`,
+    `    <img alt="prxmpt activity for @${handle} (self-reported)" src="${badge}">`,
     `  </picture>`,
     `</a>`,
   ].join("\n");

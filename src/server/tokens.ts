@@ -5,7 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "~/server/db";
 import { apiTokens } from "~/server/db/schema";
 
-const PREFIX = "aiu_";
+const PREFIX = "prxmpt_";
 
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");

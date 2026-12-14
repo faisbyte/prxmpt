@@ -81,8 +81,11 @@ describe("auth and format", () => {
   test("rejects a missing or unknown token", async () => {
     expect((await postLogs(request("logs", logsPayload([])))).status).toBe(401);
     expect(
-      (await postLogs(request("logs", logsPayload([]), { token: "aiu_nope" })))
-        .status,
+      (
+        await postLogs(
+          request("logs", logsPayload([]), { token: "prxmpt_nope" }),
+        )
+      ).status,
     ).toBe(401);
   });
 

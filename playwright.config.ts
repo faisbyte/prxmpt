@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 export const E2E_DATABASE_URL =
   process.env.E2E_DATABASE_URL ??
-  "postgresql://postgres:postgres@localhost:55432/ai_usage_e2e";
+  "postgresql://postgres:postgres@localhost:55432/prxmpt_e2e";
 
 export default defineConfig({
   testDir: "e2e",

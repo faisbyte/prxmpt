@@ -7,7 +7,7 @@ import {
   settingsJson,
 } from "./setup";
 
-const opts = { origin: "https://aiusage.example/", token: "aiu_abc" };
+const opts = { origin: "https://prxmpt.example/", token: "prxmpt_abc" };
 
 describe("claudeCodeEnv", () => {
   const env = claudeCodeEnv(opts);
@@ -24,12 +24,14 @@ describe("claudeCodeEnv", () => {
 
   test("points at the receiver base path, which the exporter extends with /v1/logs", () => {
     expect(env.OTEL_EXPORTER_OTLP_ENDPOINT).toBe(
-      "https://aiusage.example/api/otlp",
+      "https://prxmpt.example/api/otlp",
     );
   });
 
   test("sends the token as a bearer header", () => {
-    expect(env.OTEL_EXPORTER_OTLP_HEADERS).toBe("Authorization=Bearer aiu_abc");
+    expect(env.OTEL_EXPORTER_OTLP_HEADERS).toBe(
+      "Authorization=Bearer prxmpt_abc",
+    );
   });
 
   test("never turns on prompt or tool-detail logging", () => {
@@ -41,7 +43,7 @@ describe("claudeCodeEnv", () => {
 test("shellExports quotes every value", () => {
   const shell = shellExports(opts);
   expect(shell).toContain(
-    'export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer aiu_abc"',
+    'export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer prxmpt_abc"',
   );
   expect(shell.split("\n")).toHaveLength(7);
 });
@@ -55,12 +57,13 @@ test("settingsJson is valid JSON with an env block", () => {
 
 test("badgeMarkdown links the badge to the profile, with a dark variant", () => {
   const md = badgeMarkdown({
-    origin: "https://aiusage.example",
+    origin: "https://prxmpt.example",
     handle: "ada",
   });
-  expect(md).toContain('<a href="https://aiusage.example/ada">');
+  expect(md).toContain('<a href="https://prxmpt.example/ada">');
   expect(md).toContain(
-    'srcset="https://aiusage.example/badge/ada.svg?theme=dark"',
+    'srcset="https://prxmpt.example/badge/ada.svg?theme=dark"',
   );
-  expect(md).toContain('src="https://aiusage.example/badge/ada.svg"');
+  expect(md).toContain('src="https://prxmpt.example/badge/ada.svg"');
+  expect(md).toContain('alt="prxmpt activity for @ada (self-reported)"');
 });

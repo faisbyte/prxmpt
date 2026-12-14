@@ -10,7 +10,7 @@ import {
  * request bodies, event attributes or error messages, since those can quote
  * user content. `recordException` is not used for the same reason.
  */
-export const tracer = trace.getTracer("ai-usage");
+export const tracer = trace.getTracer("prxmpt");
 
 /** An error's class name and code, without its message or stack. */
 export function errorSummary(error: unknown): string {

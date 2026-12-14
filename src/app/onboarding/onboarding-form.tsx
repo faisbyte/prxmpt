@@ -41,7 +41,7 @@ export function OnboardingForm({ timezones }: { timezones: string[] }) {
           Handle
         </label>
         <div className="flex items-center rounded-lg border border-line-strong bg-card focus-within:border-accent">
-          <span className="pl-3 font-mono text-sm text-ink-3">aiusage/</span>
+          <span className="pl-3 font-mono text-sm text-ink-3">prxmpt/</span>
           <input
             id="handle"
             className="h-10 w-full rounded-lg bg-transparent pr-3 font-mono text-sm outline-none"

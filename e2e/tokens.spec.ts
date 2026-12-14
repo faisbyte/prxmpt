@@ -10,7 +10,7 @@ test("create a token, see it once, then revoke it", async ({ page }) => {
   await page.getByRole("button", { name: "Create token" }).click();
 
   const shown = page.getByTestId("new-token");
-  await expect(shown).toHaveText(/^aiu_/);
+  await expect(shown).toHaveText(/^prxmpt_/);
   const row = page.getByRole("row", { name: /work laptop/ });
   await expect(row.getByText("Never used")).toBeVisible();
 

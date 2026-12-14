@@ -85,7 +85,7 @@ export function renderBadge({
     `<text x="${PAD}" y="28" font-size="13" font-weight="600" fill="${t.text}">@${escape(handle)}</text>`,
     `<text x="${WIDTH - PAD}" y="28" font-size="11" text-anchor="end" fill="${t.muted}">${escape(summary)}</text>`,
     ...cells,
-    `<text x="${PAD}" y="128" font-size="10" fill="${t.muted}">Self-reported AI usage</text>`,
+    `<text x="${PAD}" y="128" font-size="10" fill="${t.muted}">Self-reported AI activity</text>`,
     `<text x="${WIDTH - PAD}" y="128" font-size="10" text-anchor="end" fill="${t.muted}">${escape(site)}</text>`,
     `</svg>`,
   ].join("");

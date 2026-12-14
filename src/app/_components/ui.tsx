@@ -6,7 +6,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
     <header className="border-b border-line bg-card">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
         <Link href="/" className="text-base font-medium">
-          AI Usage
+          prxmpt
         </Link>
         <nav className="flex items-center gap-4 text-sm text-ink-2">
           {children}

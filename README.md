@@ -1,6 +1,6 @@
-# AI-usage
+# prxmpt
 
-A contribution-style heatmap of your AI coding-agent use. Claude Code sends its OpenTelemetry logs and metrics here with a per-user token. The server keeps per-day counts and shows them on a public profile at `/<handle>` and as a badge for your GitHub README.
+prxmpt is a contribution-style heatmap of your AI coding-agent use. Claude Code sends its OpenTelemetry logs and metrics here with a per-user token. The server keeps per-day counts and shows them on a public profile at `/<handle>` and as a badge for your GitHub README.
 
 Activity is self-reported: anyone with a token can send numbers. The profile and the badge say so.
 
@@ -36,7 +36,7 @@ Every weight, cap and threshold is in `src/server/scoring/config.ts`. Caps apply
    export OTEL_METRICS_EXPORTER="otlp"
    export OTEL_EXPORTER_OTLP_PROTOCOL="http/json"
    export OTEL_EXPORTER_OTLP_ENDPOINT="https://your-site.example/api/otlp"
-   export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer aiu_..."
+   export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer prxmpt_..."
    export OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE="delta"
    ```
 
@@ -58,7 +58,7 @@ Settings has a ready-made snippet. It uses a `<picture>` element so GitHub's dar
       srcset="https://your-site.example/badge/your-handle.svg?theme=dark"
     />
     <img
-      alt="AI usage for @your-handle (self-reported)"
+      alt="prxmpt activity for @your-handle (self-reported)"
       src="https://your-site.example/badge/your-handle.svg"
     />
   </picture>
@@ -91,8 +91,8 @@ To send real data to your local server, point Claude Code's `OTEL_EXPORTER_OTLP_
 
 ```sh
 pnpm test:unit    # pure functions
-pnpm test:int     # against the ai_usage_test database (reset on each run)
-pnpm test:e2e     # Playwright; builds the app and serves it on :3100 against ai_usage_e2e
+pnpm test:int     # against the prxmpt_test database (reset on each run)
+pnpm test:e2e     # Playwright; builds the app and serves it on :3100 against prxmpt_e2e
 pnpm verify       # typecheck, lint, format check, all Vitest suites, production build
 ```
 

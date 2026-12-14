@@ -18,7 +18,7 @@ beforeEach(async () => {
 afterEach(() => vi.useRealTimers());
 
 const get = (path: string) =>
-  GET(new Request(`https://aiusage.example${path}`), {
+  GET(new Request(`https://prxmpt.example${path}`), {
     params: Promise.resolve({ handle: path.split("/").at(-1)!.split("?")[0]! }),
   });
 
@@ -41,7 +41,7 @@ test("serves an SVG of the user's year with cache headers", async () => {
   const svg = await res.text();
   expect(svg).toContain("@ada");
   expect(svg).toContain("1-day streak");
-  expect(svg).toContain("aiusage.example");
+  expect(svg).toContain("prxmpt.example");
   expect(svg.match(/class="d4"/g)).toHaveLength(1);
 });
 

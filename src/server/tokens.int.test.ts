@@ -48,7 +48,7 @@ test("revoked and unknown tokens do not authenticate", async () => {
   await callerFor(user.id).tokens.revoke({ id });
 
   expect(await authenticateToken(db, `Bearer ${token}`)).toBeNull();
-  expect(await authenticateToken(db, "Bearer aiu_nope")).toBeNull();
+  expect(await authenticateToken(db, "Bearer prxmpt_nope")).toBeNull();
   expect(await authenticateToken(db, null)).toBeNull();
 });
 

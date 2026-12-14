@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 
 const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgresql://postgres:postgres@localhost:55432/ai_usage_test";
+  "postgresql://postgres:postgres@localhost:55432/prxmpt_test";
 
 const shared = {
   resolve: {

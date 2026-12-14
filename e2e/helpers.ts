@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import postgres from "postgres";
 
 import { E2E_DATABASE_URL } from "../playwright.config";
+import { generateToken } from "../src/server/tokens";
 
 export const sql = postgres(E2E_DATABASE_URL, {
   max: 2,
@@ -44,9 +45,7 @@ export function uniqueHandle(prefix: string) {
 
 /** Stores a token for `userId` the way the app does (hash only) and returns it. */
 export async function createToken(userId: string) {
-  const { createHash, randomBytes } = await import("node:crypto");
-  const token = `aiu_${randomBytes(32).toString("base64url")}`;
-  const hash = createHash("sha256").update(token).digest("hex");
+  const { token, hash } = generateToken();
   await sql`INSERT INTO api_tokens (user_id, token_hash, name) VALUES (${userId}, ${hash}, 'e2e')`;
   return token;
 }

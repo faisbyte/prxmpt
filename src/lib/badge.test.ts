@@ -11,7 +11,7 @@ const base = {
   ]),
   currentStreak: 2,
   activeDays: 2,
-  site: "aiusage.example",
+  site: "prxmpt.example",
 };
 
 describe("renderBadge", () => {

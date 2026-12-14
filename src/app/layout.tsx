@@ -6,10 +6,11 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { TRPCReactProvider } from "~/trpc/react";
 
 export const metadata: Metadata = {
-  title: { default: "AI Usage", template: "%s · AI Usage" },
+  title: { default: "prxmpt", template: "%s · prxmpt" },
   description:
     "A contribution graph for how much you use AI chat and coding agents.",
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
+  // Pages inherit og:title and og:description from their own metadata.
+  openGraph: { siteName: "prxmpt" },
 };
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
