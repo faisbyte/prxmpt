@@ -82,7 +82,11 @@ export async function getProfile(
   ]);
 
   const byDate = new Map<string, SourceDay[]>();
+  const modelTotals = new Map<string, number>();
   for (const { row, kind, label } of activity) {
+    for (const [name, requests] of Object.entries(row.models)) {
+      modelTotals.set(name, (modelTotals.get(name) ?? 0) + requests);
+    }
     const list = byDate.get(row.localDate) ?? [];
     list.push({
       kind,
@@ -106,6 +110,10 @@ export async function getProfile(
     user: { handle: user.handle, name: user.name, image: user.image },
     today,
     days,
+    /** Model requests over the window, most used first. */
+    models: [...modelTotals]
+      .map(([name, requests]) => ({ name, requests }))
+      .sort((a, b) => b.requests - a.requests || a.name.localeCompare(b.name)),
     stats: {
       currentStreak: stats
         ? currentStreakAsOf(

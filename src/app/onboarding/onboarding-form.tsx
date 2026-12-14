@@ -9,7 +9,13 @@ import { api } from "~/trpc/react";
 const browserTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const noSubscribe = () => () => undefined;
 
-export function OnboardingForm({ timezones }: { timezones: string[] }) {
+export function OnboardingForm({
+  timezones,
+  host,
+}: {
+  timezones: string[];
+  host: string;
+}) {
   const router = useRouter();
   const detected = useSyncExternalStore(
     noSubscribe,
@@ -30,7 +36,7 @@ export function OnboardingForm({ timezones }: { timezones: string[] }) {
 
   return (
     <form
-      className="mt-8 flex flex-col gap-6"
+      className="mt-10 flex flex-col gap-8"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate({ handle, timezone });
@@ -40,11 +46,12 @@ export function OnboardingForm({ timezones }: { timezones: string[] }) {
         <label htmlFor="handle" className="text-sm font-medium">
           Handle
         </label>
-        <div className="flex items-center rounded-lg border border-line-strong bg-card focus-within:border-accent">
-          <span className="pl-3 font-mono text-sm text-ink-3">prxmpt/</span>
+        <div className="flex items-center rounded-lg border border-line-strong bg-card focus-within:border-accent focus-within:outline-2 focus-within:outline-accent/30">
+          <span className="shrink-0 pl-3 text-sm text-ink-3">{host}/</span>
           <input
             id="handle"
-            className="h-10 w-full rounded-lg bg-transparent pr-3 font-mono text-sm outline-none"
+            aria-describedby="handle-hint"
+            className="h-11 w-full min-w-0 rounded-lg bg-transparent pr-3 text-sm outline-none"
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
             autoComplete="off"
@@ -52,6 +59,9 @@ export function OnboardingForm({ timezones }: { timezones: string[] }) {
             required
           />
         </div>
+        <p id="handle-hint" className="text-xs text-ink-3">
+          Lowercase letters, digits and single hyphens
+        </p>
         {error && (
           <p role="alert" className="text-sm text-negative">
             {error}

@@ -4,7 +4,7 @@ import { signIn, uniqueHandle } from "./helpers";
 
 test("create a token, see it once, then revoke it", async ({ page }) => {
   await signIn(page, { handle: uniqueHandle("tok") });
-  await page.goto("/settings");
+  await page.goto("/settings/tokens");
 
   await page.getByLabel("Token name").fill("work laptop");
   await page.getByRole("button", { name: "Create token" }).click();

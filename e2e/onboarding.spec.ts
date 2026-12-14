@@ -37,9 +37,12 @@ test("a taken handle shows an error and keeps the user on the form", async ({
   await expect(page).toHaveURL(/\/onboarding$/);
 });
 
-test("signed-out visitors to settings are sent to the home page", async ({
+test("signed-out visitors to settings are sent to sign in", async ({
   page,
 }) => {
-  await page.goto("/settings");
-  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/settings/tokens");
+  await expect(page).toHaveURL(/\/signin$/);
+  await expect(
+    page.getByRole("button", { name: "Sign in with GitHub" }),
+  ).toBeVisible();
 });

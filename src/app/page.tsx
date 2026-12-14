@@ -1,14 +1,15 @@
 import Link from "next/link";
 
-import { Heatmap, HeatmapLegend } from "~/app/[handle]/heatmap";
+import { TrackView } from "~/app/_components/track-view";
 import {
   buttonPrimary,
   buttonSecondary,
+  navLink,
   SiteHeader,
 } from "~/app/_components/ui";
 import { localDateOf } from "~/lib/dates";
-import { sampleDays } from "~/lib/sample-activity";
 import { auth, signIn } from "~/server/auth";
+import { demoProfile } from "~/server/demo/personas";
 import {
   ACTIVE_POINTS_THRESHOLD,
   CAPS,
@@ -30,54 +31,93 @@ const SIGNAL_ROWS = [
   { signal: "tool_calls", what: "Tool calls the agent made" },
 ] as const;
 
-function Step({
-  n,
-  title,
-  children,
-}: {
-  n: number;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <li className="flex flex-col gap-2">
-      <span className="font-mono text-xs text-ink-3">0{n}</span>
-      <h3 className="text-base font-medium">{title}</h3>
-      <p className="text-sm text-ink-2">{children}</p>
-    </li>
-  );
-}
+const READING = [
+  {
+    term: "Above the line",
+    detail: "Your prompts that day. Taller means more.",
+    mark: (
+      <svg viewBox="0 0 24 16" className="h-4 w-6" aria-hidden>
+        <path
+          d="M2 7h3v1H2zM7 2h3v6H7zM12 4h3v4h-3zM17 6h3v2h-3z"
+          className="fill-you"
+        />
+        <path d="M0 8.5h24" className="stroke-line-strong" />
+      </svg>
+    ),
+  },
+  {
+    term: "Below the line",
+    detail:
+      "Minutes your agents were active. Days with bars only below are days the agents worked without a prompt from you.",
+    mark: (
+      <svg viewBox="0 0 24 16" className="h-4 w-6" aria-hidden>
+        <path d="M0 7.5h24" className="stroke-line-strong" />
+        <path
+          d="M2 8h3v5H2zM7 8h3v3H7zM12 8h3v7h-3zM17 8h3v2h-3z"
+          className="fill-agents"
+        />
+      </svg>
+    ),
+  },
+  {
+    term: "The rule underneath",
+    detail:
+      "Your current streak. A lighter rule marks the longest one this year.",
+    mark: (
+      <svg viewBox="0 0 24 16" className="h-4 w-6" aria-hidden>
+        <path d="M2 10h20v3H2z" className="fill-ink" />
+      </svg>
+    ),
+  },
+  {
+    term: "The playhead",
+    detail:
+      "Scrub along the year with a pointer, a finger or the arrow keys to read any day.",
+    mark: (
+      <svg viewBox="0 0 24 16" className="h-4 w-6" aria-hidden>
+        <path d="M8 0h8l-4 5z" className="fill-ink" />
+        <path d="M12 4v12" className="stroke-ink" />
+      </svg>
+    ),
+  },
+];
 
 export default async function Home() {
   const session = await auth();
-  const today = localDateOf(new Date(), "UTC");
+  // The example is computed, not stored: the same deterministic year the
+  // demo-agents profile is seeded with.
+  const example = demoProfile(
+    "demo-agents",
+    localDateOf(new Date(), "Europe/Berlin"),
+  );
 
   return (
     <>
       <SiteHeader>
         {session ? (
-          <Link href="/settings" className="hover:text-ink">
+          <Link href="/settings" className={navLink}>
             Settings
           </Link>
         ) : (
-          <a href="#scoring" className="hover:text-ink">
-            Scoring
-          </a>
+          <Link href="/signin" className={navLink}>
+            Sign in
+          </Link>
         )}
       </SiteHeader>
 
-      <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-24">
-          <div>
-            <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">
-              A contribution graph for your AI work
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-ink-2">
-              Point Claude Code&apos;s telemetry at your account and get a
-              public page and a README badge that show, day by day, how much you
-              prompt and run agents.
+      <main id="main">
+        <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
+          <h1 className="max-w-4xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance wide sm:text-6xl">
+            Your prompts above the line. Your agents below it.
+          </h1>
+          <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <p className="max-w-xl text-lg text-ink-2">
+              prxmpt draws a year of your AI work as one track: when you worked,
+              how hard, and how long your streak runs. It reads Claude
+              Code&apos;s telemetry and keeps per-day counts, never your
+              prompts.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3">
               {session ? (
                 <Link href="/settings" className={buttonPrimary}>
                   Go to settings
@@ -94,89 +134,119 @@ export default async function Home() {
                   </button>
                 </form>
               )}
-              <a href="#scoring" className={buttonSecondary}>
-                How scoring works
+              <a href="#reading" className={buttonSecondary}>
+                How to read it
               </a>
             </div>
           </div>
 
-          <figure className="min-w-0 rounded-2xl border border-line bg-card p-6 shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
-            <figcaption className="mb-4 flex items-baseline justify-between text-sm">
-              <span className="text-ink-2">Example profile, last 365 days</span>
-              <span className="font-mono text-xs text-ink-3">claude-code</span>
+          <figure className="mt-12 rounded-2xl border border-line bg-card p-4 sm:p-6">
+            <figcaption className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <span className="font-medium">
+                {example.user.name}, last 365 days
+              </span>
+              <span className="text-sm text-ink-3">
+                Example year, generated demo data
+              </span>
             </figcaption>
-            <Heatmap today={today} days={sampleDays(today)} />
-            <div className="mt-4 flex justify-end">
-              <HeatmapLegend />
-            </div>
+            <TrackView
+              today={example.today}
+              days={example.days}
+              label="Example year of activity by day"
+            />
           </figure>
         </section>
 
-        <section className="border-t border-line bg-card">
-          <div className="mx-auto max-w-6xl px-6 py-16">
-            <h2 className="text-2xl font-medium tracking-tight">
-              Connect in a few minutes
-            </h2>
-            <ol className="mt-8 grid gap-8 sm:grid-cols-3">
-              <Step n={1} title="Sign in and pick a handle">
-                Your graph lives at your handle. The time zone you choose
-                decides where each day starts.
-              </Step>
-              <Step n={2} title="Paste the environment variables">
-                Create a token in settings and copy the exporter settings into
-                your shell profile. Claude Code sends OpenTelemetry to this site
-                from then on.
-              </Step>
-              <Step n={3} title="Work as usual">
-                Activity shows up within a minute. Add the badge to your GitHub
-                profile README if you like.
-              </Step>
-            </ol>
-          </div>
+        <section
+          id="reading"
+          className="mx-auto mt-24 grid max-w-6xl scroll-mt-8 gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+        >
+          <h2 className="text-2xl font-semibold tracking-tight wide">
+            How to read a track
+          </h2>
+          <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {READING.map((r) => (
+              <div key={r.term} className="flex flex-col gap-2">
+                <dt className="flex items-center gap-3 font-medium">
+                  {r.mark}
+                  {r.term}
+                </dt>
+                <dd className="text-ink-2">{r.detail}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
-        <section className="border-t border-line">
-          <div className="mx-auto grid max-w-6xl gap-8 px-6 py-16 lg:grid-cols-2">
-            <div>
-              <h2 className="text-2xl font-medium tracking-tight">
-                Only counts are kept
-              </h2>
-              <p className="mt-4 text-ink-2">
-                The server stores per-day counts for each tool: prompts,
-                sessions, active minutes, tool calls, tokens and model names.
-                Prompt text, responses, tool input, commands and file contents
-                are dropped before anything is saved, even if your exporter
-                sends them.
-              </p>
-            </div>
-            <div>
-              <h2 className="text-2xl font-medium tracking-tight">
-                Self-reported
-              </h2>
-              <p className="mt-4 text-ink-2">
-                Activity comes from your own machine, so a graph shows what its
-                owner sent. Every profile and badge says so.
-              </p>
-            </div>
+        <section className="mx-auto mt-24 grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <h2 className="text-2xl font-semibold tracking-tight wide">
+            Connect in a few minutes
+          </h2>
+          <ol className="grid gap-8 sm:grid-cols-3">
+            {[
+              [
+                "Sign in and pick a handle",
+                "Your track lives at your handle. The time zone you choose decides where each day starts.",
+              ],
+              [
+                "Paste the exporter settings",
+                "Create a token in settings and add the environment variables to your shell or Claude Code settings.",
+              ],
+              [
+                "Work as usual",
+                "Days show up within a minute. Share the page, or put the badge in your GitHub README.",
+              ],
+            ].map(([title, body], i) => (
+              <li key={title} className="flex flex-col gap-2">
+                <span className="text-sm text-ink-3 tabular-nums">
+                  Step {i + 1}
+                </span>
+                <h3 className="font-medium">{title}</h3>
+                <p className="text-ink-2">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="mx-auto mt-24 grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <h2 className="text-2xl font-semibold tracking-tight wide">
+            Only counts are kept
+          </h2>
+          <div className="flex max-w-2xl flex-col gap-4 text-ink-2">
+            <p>
+              The server stores per-day counts for each tool: prompts, sessions,
+              active minutes, tool calls, tokens and model names. Prompt text,
+              responses, tool input, commands and file contents are dropped
+              before anything is saved, even if your exporter sends them.
+            </p>
+            <p>
+              Activity comes from your own machine, so a track shows what its
+              owner sent. Every profile and badge says so.{" "}
+              <Link
+                href="/privacy"
+                className="text-accent underline underline-offset-2"
+              >
+                Read what is stored
+              </Link>
+            </p>
           </div>
         </section>
 
         <section
           id="scoring"
-          className="scroll-mt-8 border-t border-line bg-card"
+          className="mx-auto mt-24 grid max-w-6xl scroll-mt-8 gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
         >
-          <div className="mx-auto max-w-6xl px-6 py-16">
-            <h2 className="text-2xl font-medium tracking-tight">
-              How a day is scored
-            </h2>
-            <p className="mt-4 max-w-2xl text-ink-2">
+          <h2 className="text-2xl font-semibold tracking-tight wide">
+            How a day is scored
+          </h2>
+          <div className="min-w-0">
+            <p className="max-w-2xl text-ink-2">
               Each signal is weighted and summed across your tools. A day of
               quick one-line prompts scores below a single real agent session.
-              Days under {ACTIVE_POINTS_THRESHOLD} points stay blank, and the
-              four shades are quartiles of your own active days.
+              Days under {ACTIVE_POINTS_THRESHOLD} points are drawn faint and
+              don&apos;t count toward a streak.
             </p>
             <div className="mt-8 overflow-x-auto">
-              <table className="w-full max-w-3xl text-left text-sm">
+              <table className="w-full min-w-[34rem] text-left text-sm">
                 <thead className="text-xs text-ink-3">
                   <tr className="border-b border-line">
                     <th className="py-2 pr-6 font-normal">Signal</th>

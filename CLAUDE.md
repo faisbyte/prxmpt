@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-prxmpt: a contribution-style heatmap of AI chat and coding-agent usage. Users connect Claude Code's OpenTelemetry exporter; the server keeps per-day counts only. See PLAN.md for milestones and design decisions.
+prxmpt: a year of AI chat and coding-agent usage drawn as one Track (prompts above the line, agent minutes below). Users connect Claude Code's OpenTelemetry exporter; the server keeps per-day counts only. See PLAN.md for milestones and design decisions, DESIGN.md for the visual design.
 
 ## Commands
 
@@ -9,9 +9,11 @@ pnpm db:up          # Postgres 17 in Docker on localhost:55432 (dev, test and e2
 pnpm dev            # Next.js dev server on :3000
 pnpm db:generate    # write a migration after editing src/server/db/schema.ts
 pnpm db:migrate     # apply migrations to DATABASE_URL
+pnpm db:seed        # replace the four demo-* profiles in DATABASE_URL with a fresh year
 pnpm test:unit      # Vitest, pure functions (src/**/*.test.ts)
+pnpm test:components # Vitest + jsdom + Testing Library (src/**/*.test.tsx)
 pnpm test:int       # Vitest against real Postgres (src/**/*.int.test.ts), resets prxmpt_test
-pnpm test:e2e       # Playwright; builds the app and serves it on :3100 against prxmpt_e2e
+pnpm test:e2e       # Playwright; builds the app and serves it on :3100 against prxmpt_e2e (seeded with the demo profiles), including axe and visual snapshots
 pnpm format         # Prettier (with Tailwind class sorting)
 pnpm verify         # typecheck + lint (zero warnings) + format check + all Vitest + production build
 ```
@@ -30,10 +32,13 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - `src/server/scoring/`: `config.ts` holds every weight, cap and threshold. `score.ts`, `streaks.ts` and `score-user.ts` are pure; `recompute.ts` rebuilds `daily_scores` and `user_stats` for one user from `daily_activity`.
 - `src/server/ingest/`: OTLP/HTTP JSON receiver. `parse.ts` turns payloads into count-only events (the attribute allowlist lives here), `store.ts` dedupes and upserts `daily_activity`, `http.ts` handles auth, rate limit, size limits and responses, `rate-limit.ts` is the per-token limiter.
 - `src/server/telemetry.ts`: `inSpan` and `errorSummary` for the app's own tracing.
-- `src/app/[handle]/`: public profile. `heatmap.tsx` is the grid, tooltip, legend and table view; the landing page reuses it with `src/lib/sample-activity.ts`.
+- `src/app/[handle]/`: public profile, its table view (`day-table.tsx`), model list and share image (`opengraph-image.tsx`).
+- `src/app/_components/track-view.tsx`: the interactive Track (a slider over the year with a readout and legend). The landing page shows it with demo data. `share-card.tsx` is the Open Graph card; its Archivo fonts are in `assets/fonts`.
 - `src/app/badge/[handle]/route.ts` and `src/lib/badge.ts`: the README badge. Colours are hard-coded in `badge.ts` (light, and `?theme=dark`) because the SVG is rendered on its own as an image.
 - `src/server/profile.ts`: `getProfile`, shared by the profile page (through tRPC) and the badge.
-- `src/lib/heatmap.ts`: the 53×7 grid layout and month labels.
+- `src/lib/track.ts`: pure mapping from days to the Track (scales, layout, streak runs, text summaries). `track-svg.ts` turns a layout into SVG paths, shared by the profile, the badge and the share image.
+- `src/server/demo/`: the demo personas (pure, offset-based so they look the same on any date) and `seedDemo`.
+- `e2e/__screenshots__/<platform>/`: visual baselines. CI sets `ignoreSnapshots`, so pixels are only compared locally; update them with `pnpm exec playwright test e2e/visual.spec.ts --update-snapshots` and review the images.
 - `src/lib/dates.ts`: calendar dates are `YYYY-MM-DD` strings; `localDateOf(instant, tz)` buckets an instant.
 - `tests/helpers/`: test-only utilities (`resetDb`, migrations for the test database).
 - `e2e/`: Playwright specs.
@@ -52,7 +57,7 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 
 ## Design
 
-Light graphite neutrals, one moss accent, Geist and Geist Mono. Tokens are in `src/styles/globals.css`. The heatmap is the one place with rich colour; its five levels are one hue with lightness falling step by step, and level 1 clears 2:1 against white (checked with the dataviz palette validator). Sources are shown as mono exporter ids (`claude-code`). Copy is plain and sentence case, with no exclamation marks.
+Cool grey neutrals, Archivo (headlines and big figures set wide with the `wide` utility) and Geist Mono for exporter ids, tokens and code. Tokens are in `src/styles/globals.css`, light and dark by `prefers-color-scheme`. Colour is spent on the Track only: cobalt is you (prompts), amber is agents (minutes), and both steps per theme pass the dataviz palette validator. Cobalt is also the focus and link colour. The badge and share card hard-code the same values. The playhead is the signature detail; the Track's play-in is the only ambient motion and is off under `prefers-reduced-motion`. Copy is plain and sentence case, with no exclamation marks.
 
 ## Git
 

@@ -11,6 +11,13 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   globalSetup: "./e2e/global-setup.ts",
+  snapshotPathTemplate: "{testDir}/__screenshots__/{platform}/{arg}{ext}",
+  // Baselines are made on a developer's machine; Linux CI renders fonts
+  // differently, so it runs the visual tests without comparing pixels.
+  ignoreSnapshots: !!process.env.CI,
+  expect: {
+    toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: "disabled" },
+  },
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

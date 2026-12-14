@@ -116,10 +116,42 @@ describe("profile.byHandle", () => {
     expect(own.days).toHaveLength(2);
   });
 
+  test("totals model requests across sources in the window, most used first", async () => {
+    const user = await createUser({ handle: "ada" });
+    const claude = await createSource(user.id, "claude_code");
+    const codex = await createSource(user.id, "codex");
+    await addActivity(user.id, claude.id, "2026-03-10", {
+      prompts_substantive: 4,
+      models: { "claude-opus-5-5": 12, "claude-haiku-5-5": 3 },
+    });
+    await addActivity(user.id, codex.id, "2026-03-10", {
+      prompts_substantive: 1,
+      models: { "claude-haiku-5-5": 20 },
+    });
+    await addActivity(user.id, claude.id, "2026-03-01", {
+      prompts_substantive: 4,
+      models: { "claude-opus-5-5": 5 },
+    });
+    await addActivity(user.id, claude.id, "2025-01-01", {
+      prompts_substantive: 9,
+      models: { "old-model": 99 },
+    }); // outside window
+    await recomputeUser(db, user.id);
+
+    const { models } = await callerFor(null).profile.byHandle({
+      handle: "ada",
+    });
+    expect(models).toEqual([
+      { name: "claude-haiku-5-5", requests: 23 },
+      { name: "claude-opus-5-5", requests: 17 },
+    ]);
+  });
+
   test("a user with no activity gets an empty profile", async () => {
     await createUser({ handle: "new" });
     const profile = await callerFor(null).profile.byHandle({ handle: "new" });
     expect(profile.days).toEqual([]);
+    expect(profile.models).toEqual([]);
     expect(profile.stats).toEqual({
       currentStreak: 0,
       longestStreak: 0,

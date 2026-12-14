@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { SiteHeader } from "~/app/_components/ui";
+import { Page, PageTitle, SiteHeader } from "~/app/_components/ui";
 import { requireSignedIn } from "~/server/auth/guards";
+import { requestOrigin } from "~/server/origin";
 
 import { OnboardingForm } from "./onboarding-form";
 
@@ -13,18 +14,18 @@ export default async function OnboardingPage() {
   if (me.handle) redirect("/settings");
 
   const timezones = ["UTC", ...Intl.supportedValuesOf("timeZone")];
+  const host = new URL(await requestOrigin()).host;
 
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-md px-6 py-16">
-        <h1 className="text-3xl font-medium tracking-tight">Choose a handle</h1>
-        <p className="mt-2 text-sm text-ink-2">
-          Your graph will live at this address. The time zone decides where one
-          day ends and the next begins.
-        </p>
-        <OnboardingForm timezones={timezones} />
-      </main>
+      <Page narrow>
+        <p className="mb-3 text-sm text-ink-3">Step 1 of 2</p>
+        <PageTitle lead="Your track lives at this address. The time zone decides where one day ends and the next begins.">
+          Choose a handle
+        </PageTitle>
+        <OnboardingForm timezones={timezones} host={host} />
+      </Page>
     </>
   );
 }

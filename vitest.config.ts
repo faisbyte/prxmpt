@@ -25,6 +25,15 @@ export default defineConfig({
       {
         ...shared,
         test: {
+          name: "components",
+          include: ["src/**/*.test.tsx"],
+          environment: "jsdom",
+          setupFiles: ["tests/helpers/setup-dom.ts"],
+        },
+      },
+      {
+        ...shared,
+        test: {
           name: "integration",
           include: ["src/**/*.int.test.ts"],
           globalSetup: ["tests/helpers/migrate-test-db.ts"],

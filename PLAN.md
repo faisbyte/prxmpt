@@ -1,6 +1,6 @@
 # Plan
 
-prxmpt is a public profile with a contribution-style heatmap of how much someone uses AI chatbots and coding agents, plus an SVG badge for a GitHub README. Activity is self-reported: it arrives from the user's own OpenTelemetry exporter.
+prxmpt is a public profile with a year-long Track of how much someone uses AI chatbots and coding agents (prompts above the line, agent minutes below; see DESIGN.md), plus an SVG badge for a GitHub README. Activity is self-reported: it arrives from the user's own OpenTelemetry exporter.
 
 ## Decisions
 
@@ -85,6 +85,7 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 10. **feat/settings**: connection instructions with copy-paste env vars, source list with delete.
 11. **feat/observability**: OpenTelemetry traces for tRPC procedures (ingest routes are traced since milestone 7).
 12. **docs/readme**: local setup, tests, deployment, connecting Claude Code.
+13. **feat/redesign**: the Track replaces the heatmap on the profile, badge and a new share image; every page restyled; sign-in, privacy and split settings pages; demo personas and `pnpm db:seed`; component tests, axe checks and visual snapshots.
 
 ## Next steps (out of scope for v1)
 
@@ -95,3 +96,4 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 - Cumulative-temporality metrics.
 - Pruning `ingest_keys` rows older than the 365-day ingest window (older events are rejected anyway, so their keys are no longer needed).
 - Leaderboards by absolute `score`.
+- Time of day on the Track. It needs hour buckets in `daily_activity` (24 counts per day would do, still count-only), which is an ingest and storage change.

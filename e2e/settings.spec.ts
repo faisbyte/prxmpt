@@ -39,7 +39,7 @@ test("a connected source is listed and can be deleted with its history", async (
     });
   }
 
-  await page.goto("/settings");
+  await page.goto("/settings/sources");
   const row = page.getByRole("listitem").filter({ hasText: "claude-code" });
   await expect(row).toContainText("Last data");
   await row.getByRole("button", { name: "Delete" }).click();

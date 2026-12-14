@@ -42,13 +42,13 @@ test("serves an SVG of the user's year with cache headers", async () => {
   expect(svg).toContain("@ada");
   expect(svg).toContain("1-day streak");
   expect(svg).toContain("prxmpt.example");
-  expect(svg.match(/class="d4"/g)).toHaveLength(1);
+  expect(svg).toMatch(/<path class="y" d="M[^"]+"/);
 });
 
 test("?theme=dark serves the dark variant", async () => {
   await ada();
   const svg = await (await get("/badge/ada.svg?theme=dark")).text();
-  expect(svg).toContain('fill="#0d1117"');
+  expect(svg).toContain('fill="#181b20"');
 });
 
 test("unknown and private profiles are 404s", async () => {

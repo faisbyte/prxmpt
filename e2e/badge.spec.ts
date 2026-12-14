@@ -22,8 +22,9 @@ test("the README badge is an SVG of the user's graph", async ({
   expect(res.headers()["content-type"]).toContain("image/svg+xml");
   const svg = await res.text();
   expect(svg).toContain(`@${handle}`);
-  expect(svg).toContain("Self-reported");
-  expect(svg).toContain('class="d4"');
+  expect(svg).toMatch(/self-reported/i);
+  expect(svg).toMatch(/<path class="y" d="M[^"]+"/);
+  expect(svg).not.toMatch(/<script|href=|@font-face/);
 });
 
 test("an unknown badge is a 404", async ({ request }) => {

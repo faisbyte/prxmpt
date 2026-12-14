@@ -1,37 +1,91 @@
 @import "tailwindcss";
 
+/* Tokens. See DESIGN.md: one cool grey ramp for the chrome, and two signal
+   colours that only ever mean "you" and "agents". Text roles clear 4.5:1 on
+   page, card and raised in both themes; the signal pair passes the dataviz
+   validator (lightness, chroma, colour-blind separation, 3:1 on the card). */
 @theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  /* Graphite ramp, light. */
-  --color-page: #fafafa;
+  --color-page: #eef0f3;
   --color-card: #ffffff;
-  --color-raised: #f4f4f5;
-  --color-ink: #171717;
-  --color-ink-2: #525252;
-  --color-ink-3: #737373;
-  --color-line: rgb(23 23 23 / 0.08);
-  --color-line-strong: rgb(23 23 23 / 0.16);
+  --color-raised: #e4e7eb;
+  --color-ink: #16181d;
+  --color-ink-2: #474c56;
+  --color-ink-3: #5f6571;
+  --color-line: rgb(22 24 29 / 0.1);
+  --color-line-strong: rgb(22 24 29 / 0.2);
 
-  /* Moss accent, from the heatmap. White text on it is 7:1. */
-  --color-accent: #3d6b21;
-  --color-accent-hover: #335a1b;
-  --color-negative: #dc2626;
+  --color-you: #3155d6;
+  --color-agents: #b26a00;
+  /* Days under the active threshold: present, deliberately faint. */
+  --color-quiet: #b9bec6;
+  --color-streak-longest: #9aa0a9;
 
-  /* Heatmap levels 0–4. One hue, lightness falling monotonically; level 1
-     clears 2:1 on white (checked with the dataviz palette validator). */
-  --color-heat-0: #ebedeb;
-  --color-heat-1: #8fc26a;
-  --color-heat-2: #5f9e42;
-  --color-heat-3: #3a7526;
-  --color-heat-4: #1d4a13;
+  /* Cobalt doubles as the accent: links, focus, selection. It is "you". */
+  --color-accent: #3155d6;
+  --color-negative: #c0262d;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #101215;
+    --color-card: #181b20;
+    --color-raised: #22262c;
+    --color-ink: #eceef2;
+    --color-ink-2: #b4b9c3;
+    --color-ink-3: #8f95a1;
+    --color-line: rgb(236 238 242 / 0.1);
+    --color-line-strong: rgb(236 238 242 / 0.2);
+
+    --color-you: #6d89f2;
+    --color-agents: #d4841a;
+    --color-quiet: #454b54;
+    --color-streak-longest: #5d636d;
+
+    --color-accent: #6d89f2;
+    --color-negative: #f0767a;
+  }
+}
+
+:root {
+  color-scheme: light dark;
 }
 
 body {
   background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/* Archivo's width axis: headlines and big figures are set wide. */
+@utility wide {
+  font-variation-settings: "wdth" 118;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-you) 25%, transparent);
+}
+
+/* The one moment of motion: the Track plays in from the left. */
+@keyframes track-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.track-in {
+  animation: track-in 700ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-in {
+    animation: none;
+  }
 }

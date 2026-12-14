@@ -25,6 +25,7 @@ export const authConfig = {
     verificationTokensTable: verificationTokens,
   }),
   session: { strategy: "database" },
+  pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
     session: ({ session, user }) => ({
       ...session,

@@ -1,4 +1,5 @@
 import { renderBadge } from "~/lib/badge";
+import { trackDays } from "~/lib/track";
 import { db } from "~/server/db";
 import { getProfile } from "~/server/profile";
 
@@ -16,8 +17,7 @@ export async function GET(
   const url = new URL(req.url);
   const svg = renderBadge({
     handle: profile.user.handle,
-    today: profile.today,
-    levels: new Map(profile.days.map((d) => [d.date, d.level])),
+    days: trackDays(profile.days, profile.today),
     currentStreak: profile.stats.currentStreak,
     activeDays: profile.stats.activeDays365,
     site: url.host,

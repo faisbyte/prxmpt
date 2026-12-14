@@ -35,7 +35,7 @@ export async function addActivity(
   userId: string,
   sourceId: string,
   localDate: string,
-  signals: Partial<DailySignals>,
+  signals: Partial<DailySignals> & { models?: Record<string, number> },
 ) {
   await db.insert(dailyActivity).values({
     userId,

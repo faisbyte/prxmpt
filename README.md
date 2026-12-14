@@ -1,6 +1,6 @@
 # prxmpt
 
-prxmpt is a contribution-style heatmap of your AI coding-agent use. Claude Code sends its OpenTelemetry logs and metrics here with a per-user token. The server keeps per-day counts and shows them on a public profile at `/<handle>` and as a badge for your GitHub README.
+prxmpt draws a year of your AI coding-agent use as one track: your prompts above the line, your agents' active minutes below it, and your streak underneath. Claude Code sends its OpenTelemetry logs and metrics here with a per-user token. The server keeps per-day counts and shows them on a public profile at `/<handle>` and as a badge for your GitHub README.
 
 Activity is self-reported: anyone with a token can send numbers. The profile and the badge say so.
 
@@ -76,8 +76,11 @@ pnpm install
 cp .env.example .env
 pnpm db:up        # Postgres 17 on localhost:55432
 pnpm db:migrate
+pnpm db:seed       # optional: four demo profiles
 pnpm dev          # http://localhost:3000
 ```
+
+`pnpm db:seed` creates `/demo-agents` (heavy agent use), `/demo-chat` (light chat use), `/demo-bursts` (bursts and long gaps) and `/demo-new` (two days old). Running it again replaces them with a year ending today.
 
 Fill in `.env`:
 
@@ -91,8 +94,9 @@ To send real data to your local server, point Claude Code's `OTEL_EXPORTER_OTLP_
 
 ```sh
 pnpm test:unit    # pure functions
+pnpm test:components # React components in jsdom
 pnpm test:int     # against the prxmpt_test database (reset on each run)
-pnpm test:e2e     # Playwright; builds the app and serves it on :3100 against prxmpt_e2e
+pnpm test:e2e     # Playwright; builds the app and serves it on :3100 against prxmpt_e2e, with axe checks and visual snapshots
 pnpm verify       # typecheck, lint, format check, all Vitest suites, production build
 ```
 
