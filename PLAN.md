@@ -45,7 +45,13 @@ Cumulative metrics are ignored in v1. The setup snippet sets delta (the Claude C
 | tokens_in / tokens_out | `api_request` event `input_tokens` / `output_tokens` |
 | models | `api_request` event `model`, counted per day |
 
-Caps (480 active minutes, 500 tool calls) are applied when scoring, so raw counts stay accurate.
+Caps (480 active minutes, 500 tool calls) are applied when scoring, so raw counts stay accurate. They apply to the day's total across sources, so two agents running side by side can't double the active-time credit.
+
+### Levels
+
+Levels 1–4 use percentile rank within the user's active days of the last 365: `level = ceil(4 × rank / n)`, where `rank` counts active-day scores at or below the day's score. Ties take the higher level, so a new user's first good day is level 4 instead of the faintest green. `user_stats.level_cutoffs` stores the upper score bound of levels 1–3 (null when a level is empty). All knobs are in `src/server/scoring/config.ts`.
+
+`user_stats` stores `last_active_date` with the streak, so a page read days later shows 0 once a full day has passed without activity.
 
 ## Milestones
 
