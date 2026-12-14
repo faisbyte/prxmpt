@@ -7,7 +7,7 @@ export default function Home() {
       <form
         action={async () => {
           "use server";
-          await signIn("github");
+          await signIn("github", { redirectTo: "/settings" });
         }}
       >
         <button type="submit">Sign in with GitHub</button>

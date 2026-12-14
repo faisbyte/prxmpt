@@ -30,6 +30,9 @@ export default defineConfig({
           globalSetup: ["tests/helpers/migrate-test-db.ts"],
           // One shared database: run files one at a time.
           fileParallelism: false,
+          // next-auth imports "next/server" without an extension, which
+          // Node's ESM loader rejects; let Vite resolve it instead.
+          server: { deps: { inline: ["next-auth"] } },
           env: {
             DATABASE_URL: TEST_DATABASE_URL,
             AUTH_GITHUB_ID: "test",

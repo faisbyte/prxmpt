@@ -1,6 +1,36 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Graphite ramp, light. */
+  --color-page: #fafafa;
+  --color-card: #ffffff;
+  --color-raised: #f4f4f5;
+  --color-ink: #171717;
+  --color-ink-2: #525252;
+  --color-ink-3: #737373;
+  --color-line: rgb(23 23 23 / 0.08);
+  --color-line-strong: rgb(23 23 23 / 0.16);
+
+  /* Moss accent, from the heatmap. White text on it is 7:1. */
+  --color-accent: #3d6b21;
+  --color-accent-hover: #335a1b;
+  --color-negative: #dc2626;
+
+  /* Heatmap levels 0–4. */
+  --color-heat-0: #ebedeb;
+  --color-heat-1: #c6e0a8;
+  --color-heat-2: #8fc26a;
+  --color-heat-3: #56963a;
+  --color-heat-4: #2c6419;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
