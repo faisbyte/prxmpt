@@ -17,10 +17,10 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
 }
 
 export const buttonPrimary =
-  "inline-flex h-10 items-center justify-center rounded-lg bg-ink px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
+  "inline-flex h-10 shrink-0 items-center whitespace-nowrap justify-center rounded-lg bg-ink px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 
 export const buttonSecondary =
-  "inline-flex h-10 items-center justify-center rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink transition-colors duration-150 ease-out hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
+  "inline-flex h-10 shrink-0 items-center whitespace-nowrap justify-center rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink transition-colors duration-150 ease-out hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 
 export const input =
   "h-10 w-full rounded-lg border border-line-strong bg-card px-3 text-sm text-ink placeholder:text-ink-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30";

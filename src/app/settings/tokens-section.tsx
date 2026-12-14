@@ -3,13 +3,17 @@
 import { useState } from "react";
 
 import { CopyButton } from "~/app/_components/copy-button";
-import { buttonSecondary, input } from "~/app/_components/ui";
+import { buttonPrimary, input } from "~/app/_components/ui";
 import { api } from "~/trpc/react";
 
 /** Dates render as YYYY-MM-DD in UTC so server and browser agree. */
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
-export function TokensSection() {
+export function TokensSection({
+  onCreated,
+}: {
+  onCreated?: (token: string) => void;
+}) {
   const utils = api.useUtils();
   const tokens = api.tokens.list.useQuery();
   const [name, setName] = useState("");
@@ -19,6 +23,7 @@ export function TokensSection() {
     onSuccess: async ({ token }) => {
       setNewToken(token);
       setName("");
+      onCreated?.(token);
       await utils.tokens.list.invalidate();
     },
   });
@@ -49,7 +54,7 @@ export function TokensSection() {
         />
         <button
           type="submit"
-          className={buttonSecondary}
+          className={buttonPrimary}
           disabled={create.isPending}
         >
           Create token

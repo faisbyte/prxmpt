@@ -9,6 +9,15 @@ import { users } from "~/server/db/schema";
 import { recomputeUser } from "~/server/scoring/recompute";
 
 export const userRouter = createTRPCRouter({
+  setVisibility: protectedProcedure
+    .input(z.object({ isPublic: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .update(users)
+        .set(input)
+        .where(eq(users.id, ctx.session.user.id));
+    }),
+
   me: protectedProcedure.query(async ({ ctx }) => {
     const [me] = await ctx.db
       .select({

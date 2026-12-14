@@ -18,7 +18,7 @@ test("a new user picks a handle and time zone, then lands on settings", async ({
   await page.getByRole("button", { name: "Save and continue" }).click();
 
   await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByText(`@${handle}`)).toBeVisible();
+  await expect(page.getByText(`@${handle}`, { exact: true })).toBeVisible();
 });
 
 test("a taken handle shows an error and keeps the user on the form", async ({
