@@ -1,7 +1,18 @@
-import { index, pgTable, primaryKey } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  index,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import type { AdapterAccount } from "next-auth/adapters";
 
-// Auth.js tables. Column names follow @auth/drizzle-adapter.
+// Columns are camelCase in TypeScript and snake_case in Postgres (see `casing`
+// in src/server/db/index.ts and drizzle.config.ts).
+
+// Auth.js tables. Property names follow @auth/drizzle-adapter; `name` and
+// `image` are the GitHub display name and avatar URL.
 
 export const users = pgTable("users", (d) => ({
   id: d
@@ -12,6 +23,11 @@ export const users = pgTable("users", (d) => ({
   email: d.text(),
   emailVerified: d.timestamp({ mode: "date", withTimezone: true }),
   image: d.text(),
+  /** Public URL segment. Null until the user finishes onboarding. */
+  handle: d.text().unique(),
+  /** IANA time zone used to bucket events into local dates. */
+  timezone: d.text().notNull().default("UTC"),
+  isPublic: d.boolean().notNull().default(true),
   createdAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
 }));
 
@@ -61,4 +77,134 @@ export const verificationTokens = pgTable(
     expires: d.timestamp({ mode: "date", withTimezone: true }).notNull(),
   }),
   (t) => [primaryKey({ columns: [t.identifier, t.token] })],
+);
+
+// Activity tables. Nothing here holds prompt text, responses, tool input,
+// commands or file contents: only per-day counts.
+
+export const sourceKind = pgEnum("source_kind", [
+  "claude_code",
+  "codex",
+  "gemini_cli",
+  "cursor",
+  "chatgpt_export",
+  "claude_export",
+]);
+
+export const sources = pgTable(
+  "sources",
+  (d) => ({
+    id: d.uuid().primaryKey().defaultRandom(),
+    userId: d
+      .text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: sourceKind().notNull(),
+    label: d.text().notNull(),
+    lastSyncedAt: d.timestamp({ withTimezone: true }),
+    createdAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
+  }),
+  (t) => [uniqueIndex("sources_user_kind_idx").on(t.userId, t.kind)],
+);
+
+export const apiTokens = pgTable(
+  "api_tokens",
+  (d) => ({
+    id: d.uuid().primaryKey().defaultRandom(),
+    userId: d
+      .text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** SHA-256 of the token, hex. The token itself is never stored. */
+    tokenHash: d.text().notNull().unique(),
+    name: d.text().notNull(),
+    createdAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: d.timestamp({ withTimezone: true }),
+    revokedAt: d.timestamp({ withTimezone: true }),
+  }),
+  (t) => [index("api_tokens_user_id_idx").on(t.userId)],
+);
+
+export const dailyActivity = pgTable(
+  "daily_activity",
+  (d) => ({
+    userId: d
+      .text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sourceId: d
+      .uuid()
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
+    localDate: d.date({ mode: "string" }).notNull(),
+    prompts_substantive: d.integer().notNull().default(0),
+    prompts_short: d.integer().notNull().default(0),
+    agent_sessions: d.integer().notNull().default(0),
+    agent_active_min: d.doublePrecision().notNull().default(0),
+    tool_calls: d.integer().notNull().default(0),
+    tokensIn: d.bigint({ mode: "number" }).notNull().default(0),
+    tokensOut: d.bigint({ mode: "number" }).notNull().default(0),
+    /** Request count per model name, e.g. {"claude-opus-5-5": 12}. */
+    models: d
+      .jsonb()
+      .$type<Record<string, number>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    updatedAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
+  }),
+  (t) => [primaryKey({ columns: [t.userId, t.sourceId, t.localDate] })],
+);
+
+export const dailyScores = pgTable(
+  "daily_scores",
+  (d) => ({
+    userId: d
+      .text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    localDate: d.date({ mode: "string" }).notNull(),
+    points: d.doublePrecision().notNull(),
+    score: d.doublePrecision().notNull(),
+    level: d.smallint().notNull(),
+  }),
+  (t) => [primaryKey({ columns: [t.userId, t.localDate] })],
+);
+
+export const userStats = pgTable("user_stats", (d) => ({
+  userId: d
+    .text()
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  currentStreak: d.integer().notNull().default(0),
+  longestStreak: d.integer().notNull().default(0),
+  activeDays365: d.integer().notNull().default(0),
+  lastActiveDate: d.date({ mode: "string" }),
+  /** Upper score bound of levels 1–3; null where a level is empty. */
+  levelCutoffs: d
+    .jsonb()
+    .$type<[number | null, number | null, number | null]>()
+    .notNull(),
+  updatedAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
+}));
+
+/**
+ * One row per OTLP log record or metric data point already counted, so a
+ * replayed batch is not counted twice. `key` is a SHA-256 of the event's
+ * identity (session id, sequence, timestamp, name), never of its content.
+ */
+export const ingestKeys = pgTable(
+  "ingest_keys",
+  (d) => ({
+    userId: d
+      .text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sourceId: d
+      .uuid()
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
+    key: d.text().notNull(),
+    createdAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
+  }),
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );

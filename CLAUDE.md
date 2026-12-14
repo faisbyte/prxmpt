@@ -26,6 +26,8 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - `src/server/db/schema.ts`: every table. Migrations live in `drizzle/` and are committed.
 - `src/server/api/`: tRPC routers; `root.ts` registers them.
 - `src/server/auth/`: Auth.js config.
+- `src/server/scoring/`: `config.ts` holds every weight, cap and threshold. `score.ts`, `streaks.ts` and `score-user.ts` are pure; `recompute.ts` rebuilds `daily_scores` and `user_stats` for one user from `daily_activity`.
+- `src/lib/dates.ts`: calendar dates are `YYYY-MM-DD` strings; `localDateOf(instant, tz)` buckets an instant.
 - `tests/helpers/`: test-only utilities (`resetDb`, migrations for the test database).
 - `e2e/`: Playwright specs.
 
@@ -35,6 +37,8 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - Integration tests for anything touching ingest or scoring use the real database. No DB mocks.
 - Use `import type { X }` for type-only imports. Inline `import { type X }` keeps a side-effect import under `verbatimModuleSyntax`, which once pulled the server router into the client bundle.
 - `postgres` is in `serverExternalPackages`; keep it there.
+- DB columns are snake_case (`casing: "snake_case"`); TypeScript properties are camelCase except the signal columns, which match the names in the scoring config.
+- `daily_activity` holds raw counts. Caps are applied when scoring, never when storing.
 - Never store prompt text, responses, tool inputs, commands or file contents.
 
 ## Git
