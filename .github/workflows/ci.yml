@@ -1,0 +1,45 @@
+# Checks only. This workflow never commits or pushes.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ai_usage
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ai_usage
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ai_usage_test
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ai_usage_e2e
+      AUTH_SECRET: ci-secret
+      AUTH_GITHUB_ID: ci
+      AUTH_GITHUB_SECRET: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create test databases
+        run: psql postgresql://postgres:postgres@localhost:5432/ai_usage -f docker/init-test-dbs.sql
+      - run: pnpm verify
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

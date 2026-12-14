@@ -1,0 +1,43 @@
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+const TEST_DATABASE_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgresql://postgres:postgres@localhost:55432/ai_usage_test";
+
+const shared = {
+  resolve: {
+    alias: { "~": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
+};
+
+export default defineConfig({
+  test: {
+    projects: [
+      {
+        ...shared,
+        test: {
+          name: "unit",
+          include: ["src/**/*.test.ts"],
+          exclude: ["src/**/*.int.test.ts"],
+        },
+      },
+      {
+        ...shared,
+        test: {
+          name: "integration",
+          include: ["src/**/*.int.test.ts"],
+          globalSetup: ["tests/helpers/migrate-test-db.ts"],
+          // One shared database: run files one at a time.
+          fileParallelism: false,
+          env: {
+            DATABASE_URL: TEST_DATABASE_URL,
+            AUTH_GITHUB_ID: "test",
+            AUTH_GITHUB_SECRET: "test",
+            AUTH_SECRET: "test-secret",
+          },
+        },
+      },
+    ],
+  },
+});

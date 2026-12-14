@@ -1,0 +1,44 @@
+# CLAUDE.md
+
+A contribution-style heatmap of AI chat and coding-agent usage. Users connect Claude Code's OpenTelemetry exporter; the server keeps per-day counts only. See PLAN.md for milestones and design decisions.
+
+## Commands
+
+```bash
+pnpm db:up          # Postgres 17 in Docker on localhost:55432 (dev, test and e2e databases)
+pnpm dev            # Next.js dev server on :3000
+pnpm db:generate    # write a migration after editing src/server/db/schema.ts
+pnpm db:migrate     # apply migrations to DATABASE_URL
+pnpm test:unit      # Vitest, pure functions (src/**/*.test.ts)
+pnpm test:int       # Vitest against real Postgres (src/**/*.int.test.ts), resets ai_usage_test
+pnpm test:e2e       # Playwright; builds the app and serves it on :3100 against ai_usage_e2e
+pnpm verify         # typecheck + lint (zero warnings) + all Vitest + production build
+```
+
+`pnpm verify` and `pnpm test:e2e` must both pass before a merge into main.
+
+## Stack
+
+Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postgres` driver, Auth.js v5 (GitHub, database sessions), Tailwind 4, Vitest, Playwright.
+
+## Layout
+
+- `src/server/db/schema.ts`: every table. Migrations live in `drizzle/` and are committed.
+- `src/server/api/`: tRPC routers; `root.ts` registers them.
+- `src/server/auth/`: Auth.js config.
+- `tests/helpers/`: test-only utilities (`resetDb`, migrations for the test database).
+- `e2e/`: Playwright specs.
+
+## Conventions
+
+- TDD: write the test, watch it fail for the expected reason, then write the code.
+- Integration tests for anything touching ingest or scoring use the real database. No DB mocks.
+- Use `import type { X }` for type-only imports. Inline `import { type X }` keeps a side-effect import under `verbatimModuleSyntax`, which once pulled the server router into the client bundle.
+- `postgres` is in `serverExternalPackages`; keep it there.
+- Never store prompt text, responses, tool inputs, commands or file contents.
+
+## Git
+
+- Branch from main for every change (`feat/`, `fix/`, `chore/`, `docs/`). Squash-merge after the checks above pass, delete the branch, push main.
+- Commits are authored by the repo owner only. No `Co-Authored-By` trailers or "Generated with" lines anywhere. `.claude/settings.json` turns Claude Code attribution off.
+- Never force-push or rewrite main. CI only runs checks.
