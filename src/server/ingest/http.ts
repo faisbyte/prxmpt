@@ -11,8 +11,16 @@ import { takeRateLimit } from "./rate-limit";
 import { storeEvents } from "./store";
 
 const SIGNALS = {
-  logs: { parse: parseLogs, rejectedField: "rejectedLogRecords", noun: "log records" },
-  metrics: { parse: parseMetrics, rejectedField: "rejectedDataPoints", noun: "data points" },
+  logs: {
+    parse: parseLogs,
+    rejectedField: "rejectedLogRecords",
+    noun: "log records",
+  },
+  metrics: {
+    parse: parseMetrics,
+    rejectedField: "rejectedDataPoints",
+    noun: "data points",
+  },
 } as const;
 
 export type OtlpSignal = keyof typeof SIGNALS;
@@ -24,7 +32,8 @@ class TooLarge extends Error {}
 
 /** Reads the body, stopping as soon as it passes `limit` bytes. */
 async function readBody(req: Request, limit: number): Promise<Buffer> {
-  if (Number(req.headers.get("content-length") ?? 0) > limit) throw new TooLarge();
+  if (Number(req.headers.get("content-length") ?? 0) > limit)
+    throw new TooLarge();
   const chunks: Uint8Array[] = [];
   let size = 0;
   const reader = req.body?.getReader();
@@ -59,7 +68,10 @@ const error = (status: number, message: string) =>
  * errors become a bare 500 and are logged by name only: their messages can
  * quote the payload (JSON.parse) or bound query parameters (Drizzle).
  */
-export function handleOtlp(req: Request, signal: OtlpSignal): Promise<Response> {
+export function handleOtlp(
+  req: Request,
+  signal: OtlpSignal,
+): Promise<Response> {
   return inSpan("otlp.ingest", { "otlp.signal": signal }, async (span) => {
     let res: Response;
     try {
@@ -74,15 +86,25 @@ export function handleOtlp(req: Request, signal: OtlpSignal): Promise<Response> 
   });
 }
 
-async function ingest(req: Request, signal: OtlpSignal, span: Span): Promise<Response> {
+async function ingest(
+  req: Request,
+  signal: OtlpSignal,
+  span: Span,
+): Promise<Response> {
   const auth = await authenticateToken(db, req.headers.get("authorization"));
   if (!auth) return error(401, "Missing, unknown or revoked API token.");
 
   const limit = await takeRateLimit(db, auth.tokenId);
   if (!limit.allowed) {
     return Response.json(
-      { message: "Too many requests for this token. Retry after the given delay." },
-      { status: 429, headers: { "retry-after": String(limit.retryAfterSeconds) } },
+      {
+        message:
+          "Too many requests for this token. Retry after the given delay.",
+      },
+      {
+        status: 429,
+        headers: { "retry-after": String(limit.retryAfterSeconds) },
+      },
     );
   }
 
@@ -104,7 +126,10 @@ async function ingest(req: Request, signal: OtlpSignal, span: Span): Promise<Res
     payload = JSON.parse(body.toString("utf8"));
   } catch (e) {
     if (e instanceof TooLarge) {
-      return error(413, "Batch larger than 5 MiB, before or after decompression.");
+      return error(
+        413,
+        "Batch larger than 5 MiB, before or after decompression.",
+      );
     }
     return error(400, "Body is not valid JSON.");
   }

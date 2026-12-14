@@ -15,9 +15,9 @@ describe("localDateOf", () => {
   test("uses the given time zone, not UTC", () => {
     expect(localDateOf(instant, "UTC")).toBe("2026-03-10");
     expect(localDateOf(instant, "Australia/Sydney")).toBe("2026-03-11");
-    expect(localDateOf(new Date("2026-03-10T03:00:00Z"), "America/Los_Angeles")).toBe(
-      "2026-03-09",
-    );
+    expect(
+      localDateOf(new Date("2026-03-10T03:00:00Z"), "America/Los_Angeles"),
+    ).toBe("2026-03-09");
   });
 
   test("handles half-hour offsets", () => {

@@ -12,9 +12,12 @@ import { recomputeUser } from "~/server/scoring/recompute";
 
 import type { ActivityEvent, SourceKind } from "./parse";
 
-const SOURCE_LABELS: Record<SourceKind, string> = { claude_code: "Claude Code" };
+const SOURCE_LABELS: Record<SourceKind, string> = {
+  claude_code: "Claude Code",
+};
 
-const snakeCase = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+const snakeCase = (s: string) =>
+  s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 /** Postgres allows 65,535 bind parameters per statement. */
 const KEY_CHUNK = 5000;
@@ -84,11 +87,15 @@ export async function storeEvents(
       const day = days.get(id) ?? {
         sourceId,
         localDate,
-        counts: Object.fromEntries(COUNT_FIELDS.map((f) => [f, 0])) as DayTotals["counts"],
+        counts: Object.fromEntries(
+          COUNT_FIELDS.map((f) => [f, 0]),
+        ) as DayTotals["counts"],
         models: {},
       };
-      for (const field of COUNT_FIELDS) day.counts[field] += event.counts[field] ?? 0;
-      if (event.model) day.models[event.model] = (day.models[event.model] ?? 0) + 1;
+      for (const field of COUNT_FIELDS)
+        day.counts[field] += event.counts[field] ?? 0;
+      if (event.model)
+        day.models[event.model] = (day.models[event.model] ?? 0) + 1;
       days.set(id, day);
     }
 
@@ -107,7 +114,11 @@ export async function storeEvents(
           updatedAt: now,
         })
         .onConflictDoUpdate({
-          target: [dailyActivity.userId, dailyActivity.sourceId, dailyActivity.localDate],
+          target: [
+            dailyActivity.userId,
+            dailyActivity.sourceId,
+            dailyActivity.localDate,
+          ],
           set: {
             ...Object.fromEntries(
               // Add, clamp to the daily limit, and never go below the old value.
@@ -138,4 +149,3 @@ export async function storeEvents(
   if (counted > 0) await recomputeUser(db, userId, now);
   return { counted };
 }
-

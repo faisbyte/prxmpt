@@ -9,7 +9,15 @@ import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
 } from "@opentelemetry/sdk-trace-base";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  test,
+  vi,
+} from "vitest";
 
 import { POST as postLogs } from "~/app/api/otlp/v1/logs/route";
 import { dumpAllRows, resetDb } from "../../../tests/helpers/db";
@@ -32,7 +40,9 @@ let output: string[] = [];
 
 beforeAll(() => {
   trace.setGlobalTracerProvider(
-    new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] }),
+    new BasicTracerProvider({
+      spanProcessors: [new SimpleSpanProcessor(exporter)],
+    }),
   );
 });
 afterAll(() => trace.disable());
@@ -43,15 +53,25 @@ beforeEach(async () => {
   output = [];
   for (const method of ["log", "info", "warn", "error", "debug"] as const) {
     vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
-      output.push(args.map((a) => (a instanceof Error ? `${a.message}\n${a.stack}` : JSON.stringify(a) ?? String(a))).join(" "));
+      output.push(
+        args
+          .map((a) =>
+            a instanceof Error
+              ? `${a.message}\n${a.stack}`
+              : (JSON.stringify(a) ?? String(a)),
+          )
+          .join(" "),
+      );
     });
   }
   for (const stream of [process.stdout, process.stderr]) {
     const write = stream.write.bind(stream);
-    vi.spyOn(stream, "write").mockImplementation((chunk: string | Uint8Array, ...rest: unknown[]) => {
-      output.push(String(chunk));
-      return write(chunk, ...(rest as []));
-    });
+    vi.spyOn(stream, "write").mockImplementation(
+      (chunk: string | Uint8Array, ...rest: unknown[]) => {
+        output.push(String(chunk));
+        return write(chunk, ...(rest as []));
+      },
+    );
   }
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-03-11T00:00:00.000Z"));
@@ -66,11 +86,19 @@ async function token() {
   return (await callerFor(user.id).tokens.create({ name: "t" })).token;
 }
 
-const post = (body: BodyInit, tok: string, headers: Record<string, string> = {}) =>
+const post = (
+  body: BodyInit,
+  tok: string,
+  headers: Record<string, string> = {},
+) =>
   postLogs(
     new Request("http://localhost/api/otlp/v1/logs", {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${tok}`, ...headers },
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${tok}`,
+        ...headers,
+      },
       body,
     }),
   );
@@ -82,13 +110,21 @@ const leakyPayload = () =>
         name: "user_prompt",
         timestamp: T,
         sequence: 0,
-        attributes: { prompt_length: 80, prompt: `${MARK} please refactor`, prompt_text: MARK },
+        attributes: {
+          prompt_length: 80,
+          prompt: `${MARK} please refactor`,
+          prompt_text: MARK,
+        },
       },
       {
         name: "tool_result",
         timestamp: T,
         sequence: 1,
-        attributes: { tool_input: `cat ${MARK}.env`, tool_parameters: MARK, error: MARK },
+        attributes: {
+          tool_input: `cat ${MARK}.env`,
+          tool_parameters: MARK,
+          error: MARK,
+        },
       },
     ]),
   );
@@ -96,7 +132,14 @@ const leakyPayload = () =>
 function spansText() {
   return exporter
     .getFinishedSpans()
-    .map((s) => JSON.stringify({ name: s.name, attributes: s.attributes, events: s.events, status: s.status }))
+    .map((s) =>
+      JSON.stringify({
+        name: s.name,
+        attributes: s.attributes,
+        events: s.events,
+        status: s.status,
+      }),
+    )
     .join("\n");
 }
 
@@ -125,7 +168,9 @@ test("invalid JSON quoting prompt text leaks nothing", async () => {
 test("a corrupt gzip body leaks nothing", async () => {
   const zipped = gzipSync(leakyPayload());
   const corrupt = new Uint8Array(zipped.subarray(0, zipped.length - 8));
-  const res = await post(corrupt, await token(), { "content-encoding": "gzip" });
+  const res = await post(corrupt, await token(), {
+    "content-encoding": "gzip",
+  });
   expect(res.status).toBe(400);
   expectNoLeak();
 });

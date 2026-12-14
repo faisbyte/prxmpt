@@ -1,4 +1,9 @@
-import { SpanStatusCode, trace, type Attributes, type Span } from "@opentelemetry/api";
+import {
+  SpanStatusCode,
+  trace,
+  type Attributes,
+  type Span,
+} from "@opentelemetry/api";
 
 /**
  * The app's own tracing. Spans carry only attributes we set by hand: never
@@ -25,7 +30,10 @@ export function inSpan<T>(
     try {
       return await fn(span);
     } catch (error) {
-      span.setStatus({ code: SpanStatusCode.ERROR, message: errorSummary(error) });
+      span.setStatus({
+        code: SpanStatusCode.ERROR,
+        message: errorSummary(error),
+      });
       throw error;
     } finally {
       span.end();

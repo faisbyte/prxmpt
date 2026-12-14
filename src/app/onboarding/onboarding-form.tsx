@@ -11,11 +11,16 @@ const noSubscribe = () => () => undefined;
 
 export function OnboardingForm({ timezones }: { timezones: string[] }) {
   const router = useRouter();
-  const detected = useSyncExternalStore(noSubscribe, browserTimezone, () => null);
+  const detected = useSyncExternalStore(
+    noSubscribe,
+    browserTimezone,
+    () => null,
+  );
   const [handle, setHandle] = useState("");
   const [chosenTimezone, setChosenTimezone] = useState<string | null>(null);
   const timezone =
-    chosenTimezone ?? (detected && timezones.includes(detected) ? detected : "UTC");
+    chosenTimezone ??
+    (detected && timezones.includes(detected) ? detected : "UTC");
 
   const save = api.user.setProfile.useMutation({
     onSuccess: () => router.push("/settings"),

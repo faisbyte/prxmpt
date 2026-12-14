@@ -57,9 +57,7 @@ describe("levels", () => {
   test("four distinct active days get levels 1 to 4", () => {
     const scores = [1, 2, 3, 4].map((p) => dailyScore(p + 3));
     const cutoffs = levelCutoffs(scores);
-    expect([4, 5, 6, 7].map((p) => levelFor(p, cutoffs))).toEqual([
-      1, 2, 3, 4,
-    ]);
+    expect([4, 5, 6, 7].map((p) => levelFor(p, cutoffs))).toEqual([1, 2, 3, 4]);
   });
 
   test("a single active day is level 4", () => {

@@ -1,0 +1,6 @@
+drizzle/
+pnpm-lock.yaml
+tests/fixtures/
+.next/
+playwright-report/
+test-results/

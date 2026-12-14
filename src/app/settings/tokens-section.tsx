@@ -47,7 +47,11 @@ export function TokensSection() {
           maxLength={64}
           required
         />
-        <button type="submit" className={buttonSecondary} disabled={create.isPending}>
+        <button
+          type="submit"
+          className={buttonSecondary}
+          disabled={create.isPending}
+        >
           Create token
         </button>
       </form>
@@ -55,8 +59,8 @@ export function TokensSection() {
       {newToken && (
         <div className="rounded-xl border border-accent/30 bg-accent/5 p-4">
           <p className="text-sm text-ink-2">
-            Copy this token now. Only its hash is stored, so it can&apos;t be shown
-            again.
+            Copy this token now. Only its hash is stored, so it can&apos;t be
+            shown again.
           </p>
           <div className="mt-3 flex items-center gap-2">
             <code
@@ -82,7 +86,10 @@ export function TokensSection() {
           </thead>
           <tbody>
             {tokens.data.map((t) => (
-              <tr key={t.id} className="h-12 border-b border-line last:border-0">
+              <tr
+                key={t.id}
+                className="h-12 border-b border-line last:border-0"
+              >
                 <td className={t.revokedAt ? "text-ink-3" : ""}>{t.name}</td>
                 <td className="font-mono text-xs text-ink-2 tabular-nums">
                   {isoDay(t.createdAt)}

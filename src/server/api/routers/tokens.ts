@@ -27,7 +27,11 @@ export const tokensRouter = createTRPCRouter({
       const { token, hash } = generateToken();
       const [row] = await ctx.db
         .insert(apiTokens)
-        .values({ userId: ctx.session.user.id, name: input.name, tokenHash: hash })
+        .values({
+          userId: ctx.session.user.id,
+          name: input.name,
+          tokenHash: hash,
+        })
         .returning({ id: apiTokens.id });
       return { id: row!.id, token };
     }),

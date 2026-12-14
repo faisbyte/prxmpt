@@ -4,14 +4,14 @@ A public profile with a contribution-style heatmap of how much someone uses AI c
 
 ## Decisions
 
-| Area | Choice | Why |
-|---|---|---|
-| Framework | Next.js App Router, TypeScript strict, tRPC, Tailwind | T3 stack, as asked |
-| ORM | Drizzle | Plain SQL shapes; `INSERT ... ON CONFLICT` upserts are first-class, which ingest leans on |
-| DB | PostgreSQL 16 (Docker locally, Neon or any hosted Postgres on Vercel) | |
-| Auth | Auth.js v5, GitHub provider, database sessions | Database sessions let Playwright sign in by inserting a session row, so there is no test-only login route in production code |
-| Tests | Vitest (unit + integration against Docker Postgres), Playwright (e2e) | No mocked DB for ingest or scoring |
-| Ingest format | OTLP/HTTP `http/json` | Protobuf is the Claude Code default, so the setup snippet sets `http/json`. Protobuf returns 415 with a hint. |
+| Area          | Choice                                                                | Why                                                                                                                          |
+| ------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Framework     | Next.js App Router, TypeScript strict, tRPC, Tailwind                 | T3 stack, as asked                                                                                                           |
+| ORM           | Drizzle                                                               | Plain SQL shapes; `INSERT ... ON CONFLICT` upserts are first-class, which ingest leans on                                    |
+| DB            | PostgreSQL 16 (Docker locally, Neon or any hosted Postgres on Vercel) |                                                                                                                              |
+| Auth          | Auth.js v5, GitHub provider, database sessions                        | Database sessions let Playwright sign in by inserting a session row, so there is no test-only login route in production code |
+| Tests         | Vitest (unit + integration against Docker Postgres), Playwright (e2e) | No mocked DB for ingest or scoring                                                                                           |
+| Ingest format | OTLP/HTTP `http/json`                                                 | Protobuf is the Claude Code default, so the setup snippet sets `http/json`. Protobuf returns 415 with a hint.                |
 
 ### Privacy
 
@@ -50,14 +50,14 @@ Cumulative metrics are ignored in v1. The setup snippet sets delta (the Claude C
 
 ### Signals from Claude Code telemetry
 
-| Signal | Source |
-|---|---|
-| prompts_substantive / prompts_short | `user_prompt` event, `prompt_length` >= 40 or < 40 |
-| agent_sessions | `claude_code.session.count` metric |
-| agent_active_min | `claude_code.active_time.total` metric (seconds, `user` + `cli`) / 60 |
-| tool_calls | `tool_result` events |
-| tokens_in / tokens_out | `api_request` event `input_tokens` / `output_tokens` |
-| models | `api_request` event `model`, counted per day |
+| Signal                              | Source                                                                |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| prompts_substantive / prompts_short | `user_prompt` event, `prompt_length` >= 40 or < 40                    |
+| agent_sessions                      | `claude_code.session.count` metric                                    |
+| agent_active_min                    | `claude_code.active_time.total` metric (seconds, `user` + `cli`) / 60 |
+| tool_calls                          | `tool_result` events                                                  |
+| tokens_in / tokens_out              | `api_request` event `input_tokens` / `output_tokens`                  |
+| models                              | `api_request` event `model`, counted per day                          |
 
 Caps (480 active minutes, 500 tool calls) are applied when scoring, so raw counts stay accurate. They apply to the day's total across sources, so two agents running side by side can't double the active-time credit.
 

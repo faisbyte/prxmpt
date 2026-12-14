@@ -22,7 +22,9 @@ export async function takeRateLimit(
   now = new Date(),
   limit = INGEST_REQUESTS_PER_MINUTE,
 ): Promise<{ allowed: true } | { allowed: false; retryAfterSeconds: number }> {
-  const windowStart = new Date(Math.floor(now.getTime() / WINDOW_MS) * WINDOW_MS);
+  const windowStart = new Date(
+    Math.floor(now.getTime() / WINDOW_MS) * WINDOW_MS,
+  );
   const [row] = await db
     .insert(ingestRateLimits)
     .values({ tokenId, windowStart, count: 1 })

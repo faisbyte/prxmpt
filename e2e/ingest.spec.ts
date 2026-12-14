@@ -2,7 +2,10 @@ import { expect, test } from "@playwright/test";
 
 import { createToken, realBatches, signIn, sql, uniqueHandle } from "./helpers";
 
-test("the OTLP routes accept real Claude Code batches", async ({ page, request }) => {
+test("the OTLP routes accept real Claude Code batches", async ({
+  page,
+  request,
+}) => {
   const { id } = await signIn(page, { handle: uniqueHandle("otlp") });
   const token = await createToken(id);
 
@@ -14,7 +17,8 @@ test("the OTLP routes accept real Claude Code batches", async ({ page, request }
     expect(res.status()).toBe(200);
   }
 
-  const rows = await sql`SELECT prompts_substantive, tool_calls FROM daily_activity WHERE user_id = ${id}`;
+  const rows =
+    await sql`SELECT prompts_substantive, tool_calls FROM daily_activity WHERE user_id = ${id}`;
   expect(rows).toEqual([{ prompts_substantive: 1, tool_calls: 1 }]);
 });
 

@@ -5,7 +5,10 @@ import postgres from "postgres";
 
 import { E2E_DATABASE_URL } from "../playwright.config";
 
-export const sql = postgres(E2E_DATABASE_URL, { max: 2, onnotice: () => undefined });
+export const sql = postgres(E2E_DATABASE_URL, {
+  max: 2,
+  onnotice: () => undefined,
+});
 
 /**
  * Creates a user with a live database session and puts the session cookie in
@@ -53,9 +56,12 @@ export async function createToken(userId: string) {
  * happened a minute ago. The server rejects events older than 365 days.
  */
 export async function realBatches() {
-  const { default: batches } = await import("../tests/fixtures/claude-code-2.1.332.json", {
-    with: { type: "json" },
-  });
+  const { default: batches } = await import(
+    "../tests/fixtures/claude-code-2.1.332.json",
+    {
+      with: { type: "json" },
+    }
+  );
   const captured = Date.parse("2026-12-14T08:48:45.000Z");
   const shiftMs = Date.now() - 60_000 - captured;
   const shift = (key: string, value: unknown): unknown => {
@@ -68,10 +74,15 @@ export async function realBatches() {
       (value as { key?: unknown }).key === "event.timestamp"
     ) {
       const v = value as { key: string; value: { stringValue: string } };
-      const at = new Date(Date.parse(v.value.stringValue) + shiftMs).toISOString();
+      const at = new Date(
+        Date.parse(v.value.stringValue) + shiftMs,
+      ).toISOString();
       return { key: v.key, value: { stringValue: at } };
     }
     return value;
   };
-  return JSON.parse(JSON.stringify(batches), shift) as { path: "logs" | "metrics"; body: unknown }[];
+  return JSON.parse(JSON.stringify(batches), shift) as {
+    path: "logs" | "metrics";
+    body: unknown;
+  }[];
 }

@@ -7,7 +7,10 @@ export function callerFor(userId: string | null) {
     db,
     headers: new Headers(),
     session: userId
-      ? { user: { id: userId }, expires: new Date(Date.now() + 86_400_000).toISOString() }
+      ? {
+          user: { id: userId },
+          expires: new Date(Date.now() + 86_400_000).toISOString(),
+        }
       : null,
   });
 }

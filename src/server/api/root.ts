@@ -1,3 +1,4 @@
+import { profileRouter } from "~/server/api/routers/profile";
 import { tokensRouter } from "~/server/api/routers/tokens";
 import { userRouter } from "~/server/api/routers/user";
 import {
@@ -8,6 +9,7 @@ import {
 
 export const appRouter = createTRPCRouter({
   health: publicProcedure.query(() => ({ ok: true })),
+  profile: profileRouter,
   tokens: tokensRouter,
   user: userRouter,
 });

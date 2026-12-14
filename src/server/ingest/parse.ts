@@ -106,7 +106,8 @@ function fromNanos(v: unknown): Date | undefined {
   }
 }
 
-const fromIso = (v: string | undefined) => (v ? validDate(new Date(v)) : undefined);
+const fromIso = (v: string | undefined) =>
+  v ? validDate(new Date(v)) : undefined;
 
 const DAY_MS = 86_400_000;
 
@@ -122,7 +123,10 @@ const hash = (parts: unknown[]) =>
   createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 
 function sourceOf(resource: unknown): SourceKind | undefined {
-  const name = str(readAttributes(isObject(resource) ? resource.attributes : undefined), "service.name");
+  const name = str(
+    readAttributes(isObject(resource) ? resource.attributes : undefined),
+    "service.name",
+  );
   return name ? SERVICE_SOURCES[name] : undefined;
 }
 
@@ -130,10 +134,14 @@ type Signal = Pick<ActivityEvent, "counts" | "model">;
 
 /** Model ids like "claude-opus-5-5" or Bedrock ARNs; anything else is dropped. */
 const MODEL_NAME = /^[\w.:/@-]{1,128}$/;
-const modelName = (v: string | undefined) => (v && MODEL_NAME.test(v) ? v : undefined);
+const modelName = (v: string | undefined) =>
+  v && MODEL_NAME.test(v) ? v : undefined;
 
 /** The counts a log event adds, undefined if it adds none, INVALID if malformed. */
-function logCounts(name: string, a: Attributes): Signal | undefined | typeof INVALID {
+function logCounts(
+  name: string,
+  a: Attributes,
+): Signal | undefined | typeof INVALID {
   switch (name) {
     case "user_prompt": {
       const length = count(a, "prompt_length");
@@ -148,7 +156,10 @@ function logCounts(name: string, a: Attributes): Signal | undefined | typeof INV
       const tokensIn = count(a, "input_tokens");
       const tokensOut = count(a, "output_tokens");
       if (tokensIn === INVALID || tokensOut === INVALID) return INVALID;
-      return { counts: { tokensIn, tokensOut }, model: modelName(str(a, "model")) };
+      return {
+        counts: { tokensIn, tokensOut },
+        model: modelName(str(a, "model")),
+      };
     }
     default:
       return undefined;
@@ -235,14 +246,22 @@ export function parseMetrics(payload: unknown, now = new Date()): ParseResult {
         const sum = isObject(metric.sum) ? metric.sum : undefined;
         const points = asArray(sum?.dataPoints);
 
-        if (!source || !signal || !sum || !isDelta(sum.aggregationTemporality)) {
+        if (
+          !source ||
+          !signal ||
+          !sum ||
+          !isDelta(sum.aggregationTemporality)
+        ) {
           result.ignored += Math.max(points.length, 1);
           continue;
         }
 
         for (const point of points) {
           if (!isObject(point)) continue;
-          const value = nonNegative(point.asInt ?? point.asDouble, signal.fractional);
+          const value = nonNegative(
+            point.asInt ?? point.asDouble,
+            signal.fractional,
+          );
           if (value === 0) {
             result.ignored++;
             continue;
@@ -252,8 +271,8 @@ export function parseMetrics(payload: unknown, now = new Date()): ParseResult {
             result.rejected++;
             continue;
           }
-          const attributes = [...readAttributes(point.attributes)].sort(([x], [y]) =>
-            x.localeCompare(y),
+          const attributes = [...readAttributes(point.attributes)].sort(
+            ([x], [y]) => x.localeCompare(y),
           );
           const key = hash([
             "metric",
@@ -262,7 +281,12 @@ export function parseMetrics(payload: unknown, now = new Date()): ParseResult {
             String(point.startTimeUnixNano),
             String(point.timeUnixNano),
           ]);
-          result.events.push({ key, source, at, counts: signal.toCounts(value) });
+          result.events.push({
+            key,
+            source,
+            at,
+            counts: signal.toCounts(value),
+          });
         }
       }
     }

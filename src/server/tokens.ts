@@ -34,7 +34,10 @@ export async function authenticateToken(
     .update(apiTokens)
     .set({ lastUsedAt: new Date() })
     .where(
-      and(eq(apiTokens.tokenHash, hashToken(token)), isNull(apiTokens.revokedAt)),
+      and(
+        eq(apiTokens.tokenHash, hashToken(token)),
+        isNull(apiTokens.revokedAt),
+      ),
     )
     .returning({ userId: apiTokens.userId, tokenId: apiTokens.id });
   return row ?? null;

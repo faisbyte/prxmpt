@@ -42,7 +42,9 @@ test("a valid token authenticates its user and records last use", async () => {
 
 test("revoked and unknown tokens do not authenticate", async () => {
   const user = await createUser();
-  const { token, id } = await callerFor(user.id).tokens.create({ name: "laptop" });
+  const { token, id } = await callerFor(user.id).tokens.create({
+    name: "laptop",
+  });
   await callerFor(user.id).tokens.revoke({ id });
 
   expect(await authenticateToken(db, `Bearer ${token}`)).toBeNull();
@@ -55,16 +57,20 @@ test("users cannot revoke someone else's token", async () => {
   const other = await createUser();
   const { id } = await callerFor(owner.id).tokens.create({ name: "laptop" });
 
-  await expect(callerFor(other.id).tokens.revoke({ id })).rejects.toMatchObject({
-    code: "NOT_FOUND",
-  });
+  await expect(callerFor(other.id).tokens.revoke({ id })).rejects.toMatchObject(
+    {
+      code: "NOT_FOUND",
+    },
+  );
   const [row] = await db.select().from(apiTokens).where(eq(apiTokens.id, id));
   expect(row?.revokedAt).toBeNull();
 });
 
 test("token names are required and short", async () => {
   const user = await createUser();
-  await expect(callerFor(user.id).tokens.create({ name: " " })).rejects.toMatchObject({
+  await expect(
+    callerFor(user.id).tokens.create({ name: " " }),
+  ).rejects.toMatchObject({
     code: "BAD_REQUEST",
   });
   await expect(

@@ -19,9 +19,7 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
         ...shape.data,
         zodError:
           error.cause instanceof ZodError
-            ? z.flattenError(
-                error.cause as ZodError<Record<string, unknown>>,
-              )
+            ? z.flattenError(error.cause as ZodError<Record<string, unknown>>)
             : null,
       },
     };

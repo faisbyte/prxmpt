@@ -66,7 +66,10 @@ describe("currentStreakAsOf", () => {
 
   test("is zero with no activity at all", () => {
     expect(
-      currentStreakAsOf({ currentStreak: 0, lastActiveDate: null }, "2026-03-12"),
+      currentStreakAsOf(
+        { currentStreak: 0, lastActiveDate: null },
+        "2026-03-12",
+      ),
     ).toBe(0);
   });
 });

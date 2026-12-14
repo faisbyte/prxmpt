@@ -8,7 +8,11 @@ import { POST as postLogs } from "~/app/api/otlp/v1/logs/route";
 import { POST as postMetrics } from "~/app/api/otlp/v1/metrics/route";
 import { dumpAllRows, resetDb } from "../../../tests/helpers/db";
 import { createUser } from "../../../tests/helpers/fixtures";
-import { logsPayload, metricsPayload, type LogEvent } from "../../../tests/helpers/otlp";
+import {
+  logsPayload,
+  metricsPayload,
+  type LogEvent,
+} from "../../../tests/helpers/otlp";
 import { callerFor } from "../../../tests/helpers/trpc";
 import { db } from "~/server/db";
 import {
@@ -37,7 +41,10 @@ async function userWithToken(timezone = "UTC") {
 function request(
   path: string,
   body: unknown,
-  { token, headers = {} }: { token?: string; headers?: Record<string, string> } = {},
+  {
+    token,
+    headers = {},
+  }: { token?: string; headers?: Record<string, string> } = {},
 ) {
   return new Request(`http://localhost/api/otlp/v1/${path}`, {
     method: "POST",
@@ -64,14 +71,18 @@ const prompt = (sequence: number, length: number, timestamp = T): LogEvent => ({
 });
 
 async function activity(userId: string) {
-  return db.select().from(dailyActivity).where(eq(dailyActivity.userId, userId));
+  return db
+    .select()
+    .from(dailyActivity)
+    .where(eq(dailyActivity.userId, userId));
 }
 
 describe("auth and format", () => {
   test("rejects a missing or unknown token", async () => {
     expect((await postLogs(request("logs", logsPayload([])))).status).toBe(401);
     expect(
-      (await postLogs(request("logs", logsPayload([]), { token: "aiu_nope" }))).status,
+      (await postLogs(request("logs", logsPayload([]), { token: "aiu_nope" })))
+        .status,
     ).toBe(401);
   });
 
@@ -79,7 +90,9 @@ describe("auth and format", () => {
     const user = await createUser();
     const { token, id } = await callerFor(user.id).tokens.create({ name: "x" });
     await callerFor(user.id).tokens.revoke({ id });
-    expect((await postLogs(request("logs", logsPayload([]), { token }))).status).toBe(401);
+    expect(
+      (await postLogs(request("logs", logsPayload([]), { token }))).status,
+    ).toBe(401);
   });
 
   test("answers protobuf with 415 and says how to switch to JSON", async () => {
@@ -96,19 +109,26 @@ describe("auth and format", () => {
 
   test("rejects a body that isn't JSON", async () => {
     const { token } = await userWithToken();
-    expect((await postLogs(request("logs", "{not json", { token }))).status).toBe(400);
+    expect(
+      (await postLogs(request("logs", "{not json", { token }))).status,
+    ).toBe(400);
   });
 
   test("a token over its rate limit gets 429 with Retry-After and nothing is stored", async () => {
     const { user, token } = await userWithToken();
-    const [row] = await db.select().from(apiTokens).where(eq(apiTokens.userId, user.id));
+    const [row] = await db
+      .select()
+      .from(apiTokens)
+      .where(eq(apiTokens.userId, user.id));
     await db.insert(ingestRateLimits).values({
       tokenId: row!.id,
       windowStart: new Date("2026-03-11T00:00:00.000Z"),
       count: INGEST_REQUESTS_PER_MINUTE,
     });
 
-    const res = await postLogs(request("logs", logsPayload([prompt(0, 120)]), { token }));
+    const res = await postLogs(
+      request("logs", logsPayload([prompt(0, 120)]), { token }),
+    );
 
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
@@ -119,7 +139,10 @@ describe("auth and format", () => {
     const { user, token } = await userWithToken();
     const body = gzipSync(JSON.stringify(logsPayload([prompt(0, 80)])));
     const res = await postLogs(
-      request("logs", new Uint8Array(body), { token, headers: { "content-encoding": "gzip" } }),
+      request("logs", new Uint8Array(body), {
+        token,
+        headers: { "content-encoding": "gzip" },
+      }),
     );
     expect(res.status).toBe(200);
     expect((await activity(user.id))[0]?.prompts_substantive).toBe(1);
@@ -132,12 +155,17 @@ describe("body size", () => {
   test("a small gzip body that expands past the limit is refused with 413", async () => {
     const { user, token } = await userWithToken();
     // Valid JSON, padded with whitespace: ~6 MiB unzipped, a few KiB zipped.
-    const json = JSON.stringify(logsPayload([prompt(0, 120)])) + " ".repeat(LIMIT + 1024 * 1024);
+    const json =
+      JSON.stringify(logsPayload([prompt(0, 120)])) +
+      " ".repeat(LIMIT + 1024 * 1024);
     const zipped = gzipSync(json);
     expect(zipped.length).toBeLessThan(64 * 1024);
 
     const res = await postLogs(
-      request("logs", new Uint8Array(zipped), { token, headers: { "content-encoding": "gzip" } }),
+      request("logs", new Uint8Array(zipped), {
+        token,
+        headers: { "content-encoding": "gzip" },
+      }),
     );
 
     expect(res.status).toBe(413);
@@ -156,7 +184,10 @@ describe("body size", () => {
     });
     const req = new Request("http://localhost/api/otlp/v1/logs", {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
       body,
       duplex: "half",
     } as RequestInit);
@@ -177,7 +208,11 @@ describe("logs", () => {
         name: "api_request",
         timestamp: T,
         sequence: 4,
-        attributes: { model: "claude-opus-5-5", input_tokens: 1000, output_tokens: 200 },
+        attributes: {
+          model: "claude-opus-5-5",
+          input_tokens: 1000,
+          output_tokens: 200,
+        },
       },
     ]);
 
@@ -195,10 +230,16 @@ describe("logs", () => {
       tokensOut: 200,
       models: { "claude-opus-5-5": 1 },
     });
-    const [source] = await db.select().from(sources).where(eq(sources.userId, user.id));
+    const [source] = await db
+      .select()
+      .from(sources)
+      .where(eq(sources.userId, user.id));
     expect(source).toMatchObject({ kind: "claude_code", label: "Claude Code" });
     expect(source?.lastSyncedAt).toBeInstanceOf(Date);
-    const scores = await db.select().from(dailyScores).where(eq(dailyScores.userId, user.id));
+    const scores = await db
+      .select()
+      .from(dailyScores)
+      .where(eq(dailyScores.userId, user.id));
     expect(scores).toHaveLength(1);
   });
 
@@ -215,14 +256,20 @@ describe("logs", () => {
 
   test("a duplicate inside one batch is counted once", async () => {
     const { user, token } = await userWithToken();
-    await postLogs(request("logs", logsPayload([prompt(0, 120), prompt(0, 120)]), { token }));
+    await postLogs(
+      request("logs", logsPayload([prompt(0, 120), prompt(0, 120)]), { token }),
+    );
     expect((await activity(user.id))[0]?.prompts_substantive).toBe(1);
   });
 
   test("buckets events by the user's time zone", async () => {
     const { user, token } = await userWithToken("Australia/Sydney");
     await postLogs(
-      request("logs", logsPayload([prompt(0, 120, "2026-03-10T20:00:00.000Z")]), { token }),
+      request(
+        "logs",
+        logsPayload([prompt(0, 120, "2026-03-10T20:00:00.000Z")]),
+        { token },
+      ),
     );
     expect((await activity(user.id))[0]?.localDate).toBe("2026-03-11");
   });
@@ -235,20 +282,34 @@ describe("logs", () => {
       sequence,
       attributes: { model, input_tokens: 1, output_tokens: 1 },
     });
-    await postLogs(request("logs", logsPayload([api(0, "opus"), api(1, "opus")]), { token }));
-    await postLogs(request("logs", logsPayload([api(2, "opus"), api(3, "haiku")]), { token }));
+    await postLogs(
+      request("logs", logsPayload([api(0, "opus"), api(1, "opus")]), { token }),
+    );
+    await postLogs(
+      request("logs", logsPayload([api(2, "opus"), api(3, "haiku")]), {
+        token,
+      }),
+    );
     expect((await activity(user.id))[0]?.models).toEqual({ opus: 3, haiku: 1 });
   });
 });
 
 describe("metrics", () => {
-  const window = { start: "2026-03-10T09:14:00.000Z", end: "2026-03-10T09:15:00.000Z" };
+  const window = {
+    start: "2026-03-10T09:14:00.000Z",
+    end: "2026-03-10T09:15:00.000Z",
+  };
 
   test("adds session starts and active minutes, once per data point", async () => {
     const { user, token } = await userWithToken();
     const payload = metricsPayload([
       { name: "claude_code.session.count", value: 1, ...window },
-      { name: "claude_code.active_time.total", value: 120, ...window, attributes: { type: "cli" } },
+      {
+        name: "claude_code.active_time.total",
+        value: 120,
+        ...window,
+        attributes: { type: "cli" },
+      },
     ]);
 
     await postMetrics(request("metrics", payload, { token }));
@@ -291,14 +352,28 @@ describe("real Claude Code 2.1.332 output", () => {
 });
 
 describe("limits", () => {
-  const window = { start: "2026-03-10T09:14:00.000Z", end: "2026-03-10T09:15:00.000Z" };
+  const window = {
+    start: "2026-03-10T09:14:00.000Z",
+    end: "2026-03-10T09:15:00.000Z",
+  };
   const active = (seconds: number, end: string) =>
-    metricsPayload([{ name: "claude_code.active_time.total", value: seconds, start: window.start, end }]);
+    metricsPayload([
+      {
+        name: "claude_code.active_time.total",
+        value: seconds,
+        start: window.start,
+        end,
+      },
+    ]);
 
   test("clamps a day's total to its daily limit", async () => {
     const { user, token } = await userWithToken();
-    await postMetrics(request("metrics", active(60_000, window.end), { token }));
-    await postMetrics(request("metrics", active(60_000, "2026-03-10T09:16:00.000Z"), { token }));
+    await postMetrics(
+      request("metrics", active(60_000, window.end), { token }),
+    );
+    await postMetrics(
+      request("metrics", active(60_000, "2026-03-10T09:16:00.000Z"), { token }),
+    );
     expect((await activity(user.id))[0]?.agent_active_min).toBe(1_440);
   });
 
@@ -312,7 +387,11 @@ describe("limits", () => {
             name: "api_request",
             timestamp: T,
             sequence: 0,
-            attributes: { model: "m", input_tokens: 5_000_000_000, output_tokens: 1 },
+            attributes: {
+              model: "m",
+              input_tokens: 5_000_000_000,
+              output_tokens: 1,
+            },
           },
         ]),
         { token },
@@ -338,7 +417,12 @@ describe("limits", () => {
       request(
         "logs",
         logsPayload([
-          { name: "api_request", timestamp: T, sequence: 0, attributes: { model: "m", input_tokens: 5, output_tokens: 1 } },
+          {
+            name: "api_request",
+            timestamp: T,
+            sequence: 0,
+            attributes: { model: "m", input_tokens: 5, output_tokens: 1 },
+          },
         ]),
         { token },
       ),
@@ -354,13 +438,21 @@ describe("limits", () => {
         "logs",
         logsPayload([
           prompt(0, 120),
-          { name: "api_request", timestamp: T, sequence: 1, attributes: { model: "m", input_tokens: -500, output_tokens: 1 } },
+          {
+            name: "api_request",
+            timestamp: T,
+            sequence: 1,
+            attributes: { model: "m", input_tokens: -500, output_tokens: 1 },
+          },
         ]),
         { token },
       ),
     );
     expect(res.status).toBe(200);
-    expect((await activity(user.id))[0]).toMatchObject({ prompts_substantive: 1, tokensIn: 0 });
+    expect((await activity(user.id))[0]).toMatchObject({
+      prompts_substantive: 1,
+      tokensIn: 0,
+    });
   });
 });
 
@@ -383,7 +475,9 @@ describe("partial success", () => {
     expect(await res.json()).toEqual({
       partialSuccess: {
         rejectedLogRecords: "2",
-        errorMessage: expect.stringContaining("2 log records rejected") as unknown,
+        errorMessage: expect.stringContaining(
+          "2 log records rejected",
+        ) as unknown,
       },
     });
     expect((await activity(user.id))[0]?.prompts_substantive).toBe(1);
@@ -401,7 +495,9 @@ describe("partial success", () => {
       ),
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ partialSuccess: { rejectedDataPoints: "1" } });
+    expect(await res.json()).toMatchObject({
+      partialSuccess: { rejectedDataPoints: "1" },
+    });
   });
 });
 
@@ -445,7 +541,10 @@ describe("privacy", () => {
               attributes: {
                 tool_name: "Bash",
                 tool_input: `cat ${MARK}.txt`,
-                tool_parameters: JSON.stringify({ command: `echo ${MARK}`, full_command: MARK }),
+                tool_parameters: JSON.stringify({
+                  command: `echo ${MARK}`,
+                  full_command: MARK,
+                }),
                 error: `${MARK} not found`,
               },
             },
@@ -459,7 +558,11 @@ describe("privacy", () => {
               name: "api_request",
               timestamp: T,
               sequence: 4,
-              attributes: { model: "claude-opus-5-5", input_tokens: 5, output_tokens: 5 },
+              attributes: {
+                model: "claude-opus-5-5",
+                input_tokens: 5,
+                output_tokens: 5,
+              },
             },
           ],
           resource,

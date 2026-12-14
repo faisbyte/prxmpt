@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 
 import { localDateOf } from "~/lib/dates";
 import type { Db } from "~/server/db";
-import { dailyActivity, dailyScores, users, userStats } from "~/server/db/schema";
+import {
+  dailyActivity,
+  dailyScores,
+  users,
+  userStats,
+} from "~/server/db/schema";
 
 import { scoreUser } from "./score-user";
 

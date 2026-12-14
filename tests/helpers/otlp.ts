@@ -39,16 +39,24 @@ export function logsPayload(
         resource: { attributes: attrs(resource) },
         scopeLogs: [
           {
-            scope: { name: "com.anthropic.claude_code.events", version: "2.1.332" },
+            scope: {
+              name: "com.anthropic.claude_code.events",
+              version: "2.1.332",
+            },
             logRecords: events.map((e) => ({
-              timeUnixNano: String(BigInt(Date.parse(e.timestamp)) * 1_000_000n),
-              observedTimeUnixNano: String(BigInt(Date.parse(e.timestamp)) * 1_000_000n),
+              timeUnixNano: String(
+                BigInt(Date.parse(e.timestamp)) * 1_000_000n,
+              ),
+              observedTimeUnixNano: String(
+                BigInt(Date.parse(e.timestamp)) * 1_000_000n,
+              ),
               body: { stringValue: `claude_code.${e.name}` },
               attributes: attrs({
                 "event.name": e.name,
                 "event.timestamp": e.timestamp,
                 "event.sequence": e.sequence,
-                "session.id": e.sessionId ?? "11111111-1111-4111-8111-111111111111",
+                "session.id":
+                  e.sessionId ?? "11111111-1111-4111-8111-111111111111",
                 "user.id": "anon-abc",
                 "terminal.type": "vscode",
                 ...e.attributes,

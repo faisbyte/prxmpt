@@ -19,12 +19,13 @@
   --color-accent-hover: #335a1b;
   --color-negative: #dc2626;
 
-  /* Heatmap levels 0–4. */
+  /* Heatmap levels 0–4. One hue, lightness falling monotonically; level 1
+     clears 2:1 on white (checked with the dataviz palette validator). */
   --color-heat-0: #ebedeb;
-  --color-heat-1: #c6e0a8;
-  --color-heat-2: #8fc26a;
-  --color-heat-3: #56963a;
-  --color-heat-4: #2c6419;
+  --color-heat-1: #8fc26a;
+  --color-heat-2: #5f9e42;
+  --color-heat-3: #3a7526;
+  --color-heat-4: #1d4a13;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }

@@ -9,8 +9,14 @@ describe("scoreUser", () => {
   test("sums sources for a day before applying caps", () => {
     const { days } = scoreUser(
       [
-        { localDate: TODAY, signals: { ...emptySignals(), agent_active_min: 300 } },
-        { localDate: TODAY, signals: { ...emptySignals(), agent_active_min: 300 } },
+        {
+          localDate: TODAY,
+          signals: { ...emptySignals(), agent_active_min: 300 },
+        },
+        {
+          localDate: TODAY,
+          signals: { ...emptySignals(), agent_active_min: 300 },
+        },
       ],
       TODAY,
     );
@@ -19,11 +25,16 @@ describe("scoreUser", () => {
   });
 
   test("reports streaks, active days and last active date", () => {
-    const rows = ["2026-03-08", "2026-03-09", "2026-03-10"].map((localDate) => ({
-      localDate,
-      signals: { ...emptySignals(), prompts_substantive: 5 },
-    }));
-    rows.push({ localDate: "2026-03-01", signals: { ...emptySignals(), prompts_short: 1 } });
+    const rows = ["2026-03-08", "2026-03-09", "2026-03-10"].map(
+      (localDate) => ({
+        localDate,
+        signals: { ...emptySignals(), prompts_substantive: 5 },
+      }),
+    );
+    rows.push({
+      localDate: "2026-03-01",
+      signals: { ...emptySignals(), prompts_short: 1 },
+    });
 
     const { stats } = scoreUser(rows, TODAY);
 

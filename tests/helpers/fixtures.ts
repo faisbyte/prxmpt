@@ -4,11 +4,18 @@ import { emptySignals, type DailySignals } from "~/server/scoring/score";
 
 let n = 0;
 
-export async function createUser(overrides: Partial<typeof users.$inferInsert> = {}) {
+export async function createUser(
+  overrides: Partial<typeof users.$inferInsert> = {},
+) {
   n++;
   const [user] = await db
     .insert(users)
-    .values({ handle: `user${n}`, timezone: "UTC", name: `User ${n}`, ...overrides })
+    .values({
+      handle: `user${n}`,
+      timezone: "UTC",
+      name: `User ${n}`,
+      ...overrides,
+    })
     .returning();
   return user!;
 }

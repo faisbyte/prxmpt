@@ -12,7 +12,8 @@ pnpm db:migrate     # apply migrations to DATABASE_URL
 pnpm test:unit      # Vitest, pure functions (src/**/*.test.ts)
 pnpm test:int       # Vitest against real Postgres (src/**/*.int.test.ts), resets ai_usage_test
 pnpm test:e2e       # Playwright; builds the app and serves it on :3100 against ai_usage_e2e
-pnpm verify         # typecheck + lint (zero warnings) + all Vitest + production build
+pnpm format         # Prettier (with Tailwind class sorting)
+pnpm verify         # typecheck + lint (zero warnings) + format check + all Vitest + production build
 ```
 
 `pnpm verify` and `pnpm test:e2e` must both pass before a merge into main.
@@ -29,6 +30,8 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - `src/server/scoring/`: `config.ts` holds every weight, cap and threshold. `score.ts`, `streaks.ts` and `score-user.ts` are pure; `recompute.ts` rebuilds `daily_scores` and `user_stats` for one user from `daily_activity`.
 - `src/server/ingest/`: OTLP/HTTP JSON receiver. `parse.ts` turns payloads into count-only events (the attribute allowlist lives here), `store.ts` dedupes and upserts `daily_activity`, `http.ts` handles auth, rate limit, size limits and responses, `rate-limit.ts` is the per-token limiter.
 - `src/server/telemetry.ts`: `inSpan` and `errorSummary` for the app's own tracing.
+- `src/app/[handle]/`: public profile. `heatmap.tsx` is the grid, tooltip, legend and table view; the landing page reuses it with `src/lib/sample-activity.ts`.
+- `src/lib/heatmap.ts`: the 53×7 grid layout and month labels.
 - `src/lib/dates.ts`: calendar dates are `YYYY-MM-DD` strings; `localDateOf(instant, tz)` buckets an instant.
 - `tests/helpers/`: test-only utilities (`resetDb`, migrations for the test database).
 - `e2e/`: Playwright specs.
@@ -44,6 +47,10 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - Never store prompt text, responses, tool inputs, commands or file contents.
 - Never put request bodies, event attributes or error messages in spans or logs. Log `errorSummary(e)` (name and code), never `e` or `e.message`; don't use `span.recordException`. `no-leak.int.test.ts` checks this.
 - Tests that ingest events pin the clock with `vi.useFakeTimers({ toFake: ["Date"] })`, because events older than 365 days are rejected.
+
+## Design
+
+Light graphite neutrals, one moss accent, Geist and Geist Mono. Tokens are in `src/styles/globals.css`. The heatmap is the one place with rich colour; its five levels are one hue with lightness falling step by step, and level 1 clears 2:1 against white (checked with the dataviz palette validator). Sources are shown as mono exporter ids (`claude-code`). Copy is plain and sentence case, with no exclamation marks.
 
 ## Git
 
