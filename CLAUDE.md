@@ -31,6 +31,8 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - `src/server/ingest/`: OTLP/HTTP JSON receiver. `parse.ts` turns payloads into count-only events (the attribute allowlist lives here), `store.ts` dedupes and upserts `daily_activity`, `http.ts` handles auth, rate limit, size limits and responses, `rate-limit.ts` is the per-token limiter.
 - `src/server/telemetry.ts`: `inSpan` and `errorSummary` for the app's own tracing.
 - `src/app/[handle]/`: public profile. `heatmap.tsx` is the grid, tooltip, legend and table view; the landing page reuses it with `src/lib/sample-activity.ts`.
+- `src/app/badge/[handle]/route.ts` and `src/lib/badge.ts`: the README badge. Colours are hard-coded in `badge.ts` (light, and `?theme=dark`) because the SVG is rendered on its own as an image.
+- `src/server/profile.ts`: `getProfile`, shared by the profile page (through tRPC) and the badge.
 - `src/lib/heatmap.ts`: the 53×7 grid layout and month labels.
 - `src/lib/dates.ts`: calendar dates are `YYYY-MM-DD` strings; `localDateOf(instant, tz)` buckets an instant.
 - `tests/helpers/`: test-only utilities (`resetDb`, migrations for the test database).

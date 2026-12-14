@@ -5,9 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, type IsoDate } from "~/lib/dates";
 import { longDate, plural, sourceTag } from "~/lib/format";
 import { buildWeeks, monthLabels } from "~/lib/heatmap";
-import type { RouterOutputs } from "~/trpc/react";
+import type { Profile } from "~/server/profile";
 
-type Day = RouterOutputs["profile"]["byHandle"]["days"][number];
+type Day = Profile["days"][number];
 
 /** Legend swatch size; grid cells are fluid. */
 const SWATCH = 12;
