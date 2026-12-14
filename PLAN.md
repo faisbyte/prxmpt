@@ -30,6 +30,20 @@ Ingest inserts keys with `ON CONFLICT DO NOTHING` and only counts the rows that 
 
 Cumulative metrics are ignored in v1. The setup snippet sets delta (the Claude Code default).
 
+### Validation and limits
+
+- Every count must be a finite, non-negative integer (active seconds may be fractional). Claude Code sends some numbers as strings, such as `prompt_length: "70"`; those are accepted. An event with an invalid value is rejected whole.
+- Events more than 24 hours in the future or older than 365 days are rejected.
+- Rejected records don't fail the batch: the response is 200 with OTLP `partialSuccess` (`rejectedLogRecords` or `rejectedDataPoints`) and a message.
+- Each field has a per-source, per-day ceiling (`DAILY_LIMITS` in the scoring config). Stored totals are `greatest(old, least(old + new, limit))`, so ingest can never lower a total.
+- Bodies over 5 MiB are refused with 413, checked while streaming and again after gzip decompression.
+- Each token may make 300 requests a minute across both routes, counted in Postgres so the limit holds across serverless instances. Over the limit: 429 with `Retry-After`, which OTLP exporters honour.
+- Model names that aren't plausible model ids (control characters, over 128 characters) are dropped; the request still counts.
+
+### The app's own telemetry
+
+`src/instrumentation.ts` registers OpenTelemetry through `@vercel/otel`. Ingest runs inside an `otlp.ingest` span whose attributes are set by hand: signal, status, body size and counts. Spans never get request bodies, event attributes or error messages, and `recordException` is not used, because error messages can quote the payload (`JSON.parse`) or bound query parameters (Drizzle). Unexpected errors return a bare 500 and are logged by error name only. A test sends prompt text through the success path and three error paths and checks the database, captured spans and console output.
+
 ### Day boundaries
 
 `local_date` comes from the event timestamp in the user's profile timezone at ingest time. Changing timezone affects new events only, because per-event timestamps are not kept.
@@ -67,7 +81,7 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 8. **feat/profile**: `/[handle]` with the 365-day heatmap, per-source hover breakdown, streaks, self-reported note.
 9. **feat/badge**: `/badge/[handle].svg`.
 10. **feat/settings**: connection instructions with copy-paste env vars, source list with delete.
-11. **feat/observability**: OpenTelemetry traces for ingest routes and tRPC procedures.
+11. **feat/observability**: OpenTelemetry traces for tRPC procedures (ingest routes are traced since milestone 7).
 12. **docs/readme**: local setup, tests, deployment, connecting Claude Code.
 
 ## Next steps (out of scope for v1)
@@ -77,5 +91,5 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 - Codex CLI and Gemini CLI event mappings. The receiver is source-agnostic; each tool needs its own attribute allowlist, checked against its docs.
 - OTLP protobuf (`http/protobuf`) so users don't need to override the protocol.
 - Cumulative-temporality metrics.
-- Pruning old rows from `ingest_keys`.
+- Pruning `ingest_keys` rows older than the 365-day ingest window (older events are rejected anyway, so their keys are no longer needed).
 - Leaderboards by absolute `score`.

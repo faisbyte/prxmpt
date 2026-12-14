@@ -208,3 +208,13 @@ export const ingestKeys = pgTable(
   }),
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
+
+/** Fixed one-minute request window per API token, for ingest rate limiting. */
+export const ingestRateLimits = pgTable("ingest_rate_limits", (d) => ({
+  tokenId: d
+    .uuid()
+    .primaryKey()
+    .references(() => apiTokens.id, { onDelete: "cascade" }),
+  windowStart: d.timestamp({ withTimezone: true }).notNull(),
+  count: d.integer().notNull(),
+}));

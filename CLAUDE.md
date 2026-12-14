@@ -27,6 +27,8 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - `src/server/api/`: tRPC routers; `root.ts` registers them.
 - `src/server/auth/`: Auth.js config.
 - `src/server/scoring/`: `config.ts` holds every weight, cap and threshold. `score.ts`, `streaks.ts` and `score-user.ts` are pure; `recompute.ts` rebuilds `daily_scores` and `user_stats` for one user from `daily_activity`.
+- `src/server/ingest/`: OTLP/HTTP JSON receiver. `parse.ts` turns payloads into count-only events (the attribute allowlist lives here), `store.ts` dedupes and upserts `daily_activity`, `http.ts` handles auth, rate limit, size limits and responses, `rate-limit.ts` is the per-token limiter.
+- `src/server/telemetry.ts`: `inSpan` and `errorSummary` for the app's own tracing.
 - `src/lib/dates.ts`: calendar dates are `YYYY-MM-DD` strings; `localDateOf(instant, tz)` buckets an instant.
 - `tests/helpers/`: test-only utilities (`resetDb`, migrations for the test database).
 - `e2e/`: Playwright specs.
@@ -40,6 +42,8 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - DB columns are snake_case (`casing: "snake_case"`); TypeScript properties are camelCase except the signal columns, which match the names in the scoring config.
 - `daily_activity` holds raw counts. Caps are applied when scoring, never when storing.
 - Never store prompt text, responses, tool inputs, commands or file contents.
+- Never put request bodies, event attributes or error messages in spans or logs. Log `errorSummary(e)` (name and code), never `e` or `e.message`; don't use `span.recordException`. `no-leak.int.test.ts` checks this.
+- Tests that ingest events pin the clock with `vi.useFakeTimers({ toFake: ["Date"] })`, because events older than 365 days are rejected.
 
 ## Git
 
