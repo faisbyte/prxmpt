@@ -25,7 +25,7 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 ## Layout
 
 - `src/server/db/schema.ts`: every table. Migrations live in `drizzle/` and are committed.
-- `src/server/api/`: tRPC routers; `root.ts` registers them.
+- `src/server/api/`: tRPC routers; `root.ts` registers them. `trpc.ts` wraps every procedure in a `trpc <path>` span and holds `logTrpcError`.
 - `src/server/auth/`: Auth.js config.
 - `src/server/scoring/`: `config.ts` holds every weight, cap and threshold. `score.ts`, `streaks.ts` and `score-user.ts` are pure; `recompute.ts` rebuilds `daily_scores` and `user_stats` for one user from `daily_activity`.
 - `src/server/ingest/`: OTLP/HTTP JSON receiver. `parse.ts` turns payloads into count-only events (the attribute allowlist lives here), `store.ts` dedupes and upserts `daily_activity`, `http.ts` handles auth, rate limit, size limits and responses, `rate-limit.ts` is the per-token limiter.

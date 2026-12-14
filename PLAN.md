@@ -42,7 +42,7 @@ Cumulative metrics are ignored in v1. The setup snippet sets delta (the Claude C
 
 ### The app's own telemetry
 
-`src/instrumentation.ts` registers OpenTelemetry through `@vercel/otel`. Ingest runs inside an `otlp.ingest` span whose attributes are set by hand: signal, status, body size and counts. Spans never get request bodies, event attributes or error messages, and `recordException` is not used, because error messages can quote the payload (`JSON.parse`) or bound query parameters (Drizzle). Unexpected errors return a bare 500 and are logged by error name only. A test sends prompt text through the success path and three error paths and checks the database, captured spans and console output.
+`src/instrumentation.ts` registers OpenTelemetry through `@vercel/otel`. Ingest runs inside an `otlp.ingest` span whose attributes are set by hand: signal, status, body size and counts. Spans never get request bodies, event attributes or error messages, and `recordException` is not used, because error messages can quote the payload (`JSON.parse`) or bound query parameters (Drizzle). Unexpected errors return a bare 500 and are logged by error name only. Every tRPC call gets a `trpc <path>` span from a middleware on the base procedure, with the path, the type and, on failure, the tRPC code; the HTTP handler logs only internal errors, by path and codes. A test sends prompt text through the success path and three error paths and checks the database, captured spans and console output.
 
 ### Day boundaries
 
