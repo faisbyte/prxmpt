@@ -1,0 +1,75 @@
+# Plan
+
+A public profile with a contribution-style heatmap of how much someone uses AI chatbots and coding agents, plus an SVG badge for a GitHub README. Activity is self-reported: it arrives from the user's own OpenTelemetry exporter.
+
+## Decisions
+
+| Area | Choice | Why |
+|---|---|---|
+| Framework | Next.js App Router, TypeScript strict, tRPC, Tailwind | T3 stack, as asked |
+| ORM | Drizzle | Plain SQL shapes; `INSERT ... ON CONFLICT` upserts are first-class, which ingest leans on |
+| DB | PostgreSQL 16 (Docker locally, Neon or any hosted Postgres on Vercel) | |
+| Auth | Auth.js v5, GitHub provider, database sessions | Database sessions let Playwright sign in by inserting a session row, so there is no test-only login route in production code |
+| Tests | Vitest (unit + integration against Docker Postgres), Playwright (e2e) | No mocked DB for ingest or scoring |
+| Ingest format | OTLP/HTTP `http/json` | Protobuf is the Claude Code default, so the setup snippet sets `http/json`. Protobuf returns 415 with a hint. |
+
+### Privacy
+
+The OTLP parser reads a fixed allowlist of attributes (event name, timestamp, sequence, session id, `prompt_length`, token counts, model name, metric values). Everything else, including `prompt`, `prompt_text`, `response`, `tool_input`, `tool_parameters` and `error`, is dropped before anything touches the database. An integration test posts a payload full of marker strings and then scans every row of every table for them.
+
+What is stored per user: daily counts per source, a model-name tally per day, daily scores, and a dedupe table of SHA-256 event keys. The keys are hashes of (session id, sequence, timestamp, event name), with no content.
+
+### Idempotency
+
+Each log record and metric data point gets an event key:
+
+- Logs: `session.id`, `event.sequence`, `event.timestamp`, `event.name`. The docs say sequence resets per process, so it is never used alone.
+- Metrics (delta temporality): metric name, sorted data point attributes, `startTimeUnixNano`, `timeUnixNano`.
+
+Ingest inserts keys with `ON CONFLICT DO NOTHING` and only counts the rows that were actually inserted, in the same transaction as the daily counter upsert. A replayed batch changes nothing.
+
+Cumulative metrics are ignored in v1. The setup snippet sets delta (the Claude Code default).
+
+### Day boundaries
+
+`local_date` comes from the event timestamp in the user's profile timezone at ingest time. Changing timezone affects new events only, because per-event timestamps are not kept.
+
+### Signals from Claude Code telemetry
+
+| Signal | Source |
+|---|---|
+| prompts_substantive / prompts_short | `user_prompt` event, `prompt_length` >= 40 or < 40 |
+| agent_sessions | `claude_code.session.count` metric |
+| agent_active_min | `claude_code.active_time.total` metric (seconds, `user` + `cli`) / 60 |
+| tool_calls | `tool_result` events |
+| tokens_in / tokens_out | `api_request` event `input_tokens` / `output_tokens` |
+| models | `api_request` event `model`, counted per day |
+
+Caps (480 active minutes, 500 tool calls) are applied when scoring, so raw counts stay accurate.
+
+## Milestones
+
+Each milestone is one branch, built test-first, merged with a squash once tests, typecheck, lint and a production build pass.
+
+1. **chore/plan**: this file and the Claude Code attribution setting.
+2. **chore/scaffold**: T3 app (Next.js, tRPC, Drizzle, Auth.js GitHub, Tailwind), Docker Compose Postgres, Vitest and Playwright wired up, a `verify` script, CI that only runs checks, CLAUDE.md.
+3. **feat/scoring**: scoring config module; pure functions for points, score, level cutoffs, streaks.
+4. **feat/schema**: Drizzle schema for users, sources, api_tokens, daily_activity, daily_scores, user_stats, ingest_keys. Recompute job against real Postgres.
+5. **feat/onboarding**: handle and timezone selection after GitHub sign-in.
+6. **feat/api-tokens**: create (shown once), list, revoke. Hash-only storage.
+7. **feat/otlp-ingest**: `/api/otlp/v1/logs` and `/api/otlp/v1/metrics`, bearer auth, allowlist parser, dedupe, daily rollup, score recompute. Privacy test.
+8. **feat/profile**: `/[handle]` with the 365-day heatmap, per-source hover breakdown, streaks, self-reported note.
+9. **feat/badge**: `/badge/[handle].svg`.
+10. **feat/settings**: connection instructions with copy-paste env vars, source list with delete.
+11. **feat/observability**: OpenTelemetry traces for ingest routes and tRPC procedures.
+12. **docs/readme**: local setup, tests, deployment, connecting Claude Code.
+
+## Next steps (out of scope for v1)
+
+- Backfill CLI that reads local session logs (`~/.claude/projects/**/*.jsonl`, Codex session files) for history from before OTel was connected. It would send the same per-day counts through the ingest API.
+- Importers for ChatGPT and Claude.ai data exports.
+- Codex CLI and Gemini CLI event mappings. The receiver is source-agnostic; each tool needs its own attribute allowlist, checked against its docs.
+- OTLP protobuf (`http/protobuf`) so users don't need to override the protocol.
+- Cumulative-temporality metrics.
+- Pruning old rows from `ingest_keys`.
+- Leaderboards by absolute `score`.
