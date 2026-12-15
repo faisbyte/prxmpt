@@ -1,0 +1,18 @@
+// Values the CLI needs at runtime. Kept apart from cli-api.ts so the CLI's
+// bundle doesn't pull in zod.
+
+/**
+ * The server `npx prxmpt` talks to unless told otherwise. Pages served from
+ * any other origin show the command with `--server <origin>`.
+ */
+export const DEFAULT_SERVER = "http://localhost:3000";
+
+/** Sources the CLI can read local history for. */
+export const BACKFILL_SOURCES = ["claude_code", "codex"] as const;
+export type BackfillSource = (typeof BACKFILL_SOURCES)[number];
+
+/** How each source is named, on the server's sources and in the CLI. */
+export const SOURCE_LABELS: Record<BackfillSource, string> = {
+  claude_code: "Claude Code",
+  codex: "Codex",
+};

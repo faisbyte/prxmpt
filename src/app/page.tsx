@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { CliCommand } from "~/app/_components/cli-command";
+import { CodeBlock } from "~/app/_components/code-block";
 import { TrackView } from "~/app/_components/track-view";
 import {
   buttonPrimary,
@@ -8,8 +10,10 @@ import {
   SiteHeader,
 } from "~/app/_components/ui";
 import { localDateOf } from "~/lib/dates";
+import { shellExports } from "~/lib/setup";
 import { auth, signIn } from "~/server/auth";
 import { demoProfile } from "~/server/demo/personas";
+import { requestOrigin } from "~/server/origin";
 import {
   ACTIVE_POINTS_THRESHOLD,
   CAPS,
@@ -83,7 +87,7 @@ const READING = [
 ];
 
 export default async function Home() {
-  const session = await auth();
+  const [session, origin] = await Promise.all([auth(), requestOrigin()]);
   // The example is computed, not stored: the same deterministic year the
   // demo-agents profile is seeded with.
   const example = demoProfile(
@@ -179,32 +183,55 @@ export default async function Home() {
 
         <section className="mx-auto mt-24 grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <h2 className="text-2xl font-semibold tracking-tight wide">
-            Connect in a few minutes
+            Connect with one command
           </h2>
-          <ol className="grid gap-8 sm:grid-cols-3">
-            {[
-              [
-                "Sign in and pick a handle",
-                "Your track lives at your handle. The time zone you choose decides where each day starts.",
-              ],
-              [
-                "Paste the exporter settings",
-                "Create a token in settings and add the environment variables to your shell or Claude Code settings.",
-              ],
-              [
-                "Work as usual",
-                "Days show up within a minute. Share the page, or put the badge in your GitHub README.",
-              ],
-            ].map(([title, body], i) => (
-              <li key={title} className="flex flex-col gap-2">
-                <span className="text-sm text-ink-3 tabular-nums">
-                  Step {i + 1}
-                </span>
-                <h3 className="font-medium">{title}</h3>
-                <p className="text-ink-2">{body}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="flex min-w-0 flex-col gap-8">
+            <CliCommand origin={origin} />
+            <ol className="grid gap-8 sm:grid-cols-3">
+              {[
+                [
+                  "Run it in a terminal",
+                  "It finds Claude Code and Codex on your computer and opens prxmpt in your browser.",
+                ],
+                [
+                  "Approve in the browser",
+                  "Sign in with GitHub, pick a handle and confirm the code your terminal shows.",
+                ],
+                [
+                  "See your year",
+                  "Your local history fills in the track as daily counts. New days show up within a minute.",
+                ],
+              ].map(([title, body], i) => (
+                <li key={title} className="flex flex-col gap-2">
+                  <span className="text-sm text-ink-3 tabular-nums">
+                    Step {i + 1}
+                  </span>
+                  <h3 className="font-medium">{title}</h3>
+                  <p className="text-ink-2">{body}</p>
+                </li>
+              ))}
+            </ol>
+            <details className="border-t border-line pt-4">
+              <summary className="cursor-pointer text-sm font-medium text-ink-2 hover:text-ink">
+                Advanced: set it up by hand
+              </summary>
+              <div className="mt-4 flex flex-col gap-4 text-sm text-ink-2">
+                <p>
+                  Create a token in settings, then give Claude Code these
+                  environment variables in your shell profile or in the env
+                  block of ~/.claude/settings.json.
+                </p>
+                <CodeBlock
+                  variants={[
+                    {
+                      label: "Shell profile",
+                      code: shellExports({ origin, token: "<token>" }),
+                    },
+                  ]}
+                />
+              </div>
+            </details>
+          </div>
         </section>
 
         <section className="mx-auto mt-24 grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

@@ -150,6 +150,11 @@ export const dailyActivity = pgTable(
       .$type<Record<string, number>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /**
+     * Live OTel data has been counted into this row. Backfill only writes
+     * rows where this is false, so a day is never counted from both.
+     */
+    fromOtel: d.boolean().notNull().default(true),
     updatedAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
   }),
   (t) => [primaryKey({ columns: [t.userId, t.sourceId, t.localDate] })],
@@ -217,4 +222,30 @@ export const ingestRateLimits = pgTable("ingest_rate_limits", (d) => ({
     .references(() => apiTokens.id, { onDelete: "cascade" }),
   windowStart: d.timestamp({ withTimezone: true }).notNull(),
   count: d.integer().notNull(),
+}));
+
+export const deviceStatus = pgEnum("device_status", [
+  "pending",
+  "approved",
+  "denied",
+  "used",
+]);
+
+/**
+ * `prxmpt login`: a device authorization (RFC 8628). The CLI holds the device
+ * code and polls with it; the signed-in user types or follows the user code
+ * and approves. An approved code is exchanged for one API token, once.
+ */
+export const deviceAuthorizations = pgTable("device_authorizations", (d) => ({
+  id: d.uuid().primaryKey().defaultRandom(),
+  /** SHA-256 of the device code, hex. The code itself is never stored. */
+  deviceCodeHash: d.text().notNull().unique(),
+  /** Eight letters, stored without the hyphen. */
+  userCode: d.text().notNull().unique(),
+  deviceName: d.text().notNull(),
+  status: deviceStatus().notNull().default("pending"),
+  userId: d.text().references(() => users.id, { onDelete: "cascade" }),
+  tokenId: d.uuid().references(() => apiTokens.id, { onDelete: "set null" }),
+  createdAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
+  expiresAt: d.timestamp({ withTimezone: true }).notNull(),
 }));

@@ -12,9 +12,12 @@ const noSubscribe = () => () => undefined;
 export function OnboardingForm({
   timezones,
   host,
+  next,
 }: {
   timezones: string[];
   host: string;
+  /** Where to go after saving; settings unless coming from the device page. */
+  next: string | null;
 }) {
   const router = useRouter();
   const detected = useSyncExternalStore(
@@ -29,7 +32,7 @@ export function OnboardingForm({
     (detected && timezones.includes(detected) ? detected : "UTC");
 
   const save = api.user.setProfile.useMutation({
-    onSuccess: () => router.push("/settings"),
+    onSuccess: () => router.push(next ?? "/settings"),
   });
   const error =
     save.error?.data?.zodError?.fieldErrors.handle?.[0] ?? save.error?.message;

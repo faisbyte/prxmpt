@@ -24,25 +24,34 @@ Each day's points are the weighted sum of its counts across sources. The score i
 
 Every weight, cap and threshold is in `src/server/scoring/config.ts`. Caps apply when scoring; stored counts stay raw.
 
-## Connect Claude Code
+## Connect Claude Code and Codex
 
 1. Sign in with GitHub, choose a handle and time zone.
-2. In Settings, create a token. It is shown once.
-3. Copy the snippet from Settings into your shell profile, or into the `env` block of `~/.claude/settings.json`. It looks like this:
+2. Run this in a terminal:
 
    ```sh
-   export CLAUDE_CODE_ENABLE_TELEMETRY="1"
-   export OTEL_LOGS_EXPORTER="otlp"
-   export OTEL_METRICS_EXPORTER="otlp"
-   export OTEL_EXPORTER_OTLP_PROTOCOL="http/json"
-   export OTEL_EXPORTER_OTLP_ENDPOINT="https://your-site.example/api/otlp"
-   export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer prxmpt_..."
-   export OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE="delta"
+   npx prxmpt
    ```
 
-   The receiver reads JSON only, so the protocol line is required (Claude Code defaults to protobuf). Prompt logging (`OTEL_LOG_USER_PROMPTS`) stays off; the server would drop the text anyway.
+   It shows a code and opens `/device` in your browser, where you approve it. It then adds the OpenTelemetry export settings to `~/.claude/settings.json` and `~/.codex/config.toml` (showing the change and asking first), and uploads daily counts from your local history. `cli/README.md` lists every command and exactly what it changes on your computer.
 
-4. Start a new Claude Code session. Logs export within seconds and metrics every minute, and the source shows up in Settings once the first batch lands.
+3. Start a new Claude Code session. Logs export within seconds and metrics every minute, and the source shows up in Settings once the first batch lands.
+
+To set it up by hand instead, create a token in Settings (it is shown once) and put these in your shell profile or the `env` block of `~/.claude/settings.json`:
+
+```sh
+export CLAUDE_CODE_ENABLE_TELEMETRY="1"
+export OTEL_LOGS_EXPORTER="otlp"
+export OTEL_METRICS_EXPORTER="otlp"
+export OTEL_EXPORTER_OTLP_PROTOCOL="http/json"
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://your-site.example/api/otlp"
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer prxmpt_..."
+export OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE="delta"
+```
+
+The receiver reads JSON only, so the protocol line is required (Claude Code defaults to protobuf). Prompt logging (`OTEL_LOG_USER_PROMPTS`) stays off; the server would drop the text anyway.
+
+The receiver maps Claude Code's events only so far. `prxmpt connect` sets up Codex's exporter too, and backfill uploads Codex history, but live Codex events are not counted yet (see PLAN.md, "Next steps").
 
 Events are bucketed into days by their own timestamp in your profile's time zone. Events more than a year old or more than a day in the future are rejected. Each token may send 300 requests a minute.
 
@@ -88,7 +97,18 @@ Fill in `.env`:
 - `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`: create an OAuth app at https://github.com/settings/developers with the callback URL `http://localhost:3000/api/auth/callback/github`.
 - `DATABASE_URL`: the default points at the Docker database.
 
-To send real data to your local server, point Claude Code's `OTEL_EXPORTER_OTLP_ENDPOINT` at `http://localhost:3000/api/otlp`.
+### Try the CLI locally
+
+The CLI's default server is `http://localhost:3000`. To run the whole flow without touching your real Claude Code or Codex settings, give it an empty home directory:
+
+```sh
+pnpm cli:build
+export TMP_HOME="$(mktemp -d)"
+env -u CLAUDE_CONFIG_DIR -u CODEX_HOME HOME="$TMP_HOME" PRXMPT_TOKEN_STORE=file \
+  node cli/dist/prxmpt.mjs
+```
+
+Approving the code needs a signed-in browser, so set up the GitHub OAuth app above first. With `HOME` pointed at the temp directory, it writes `.claude/settings.json`, `.codex/config.toml` and `.prxmpt/` there, and `PRXMPT_TOKEN_STORE=file` keeps the token out of your keychain. To give backfill something to read, copy a few transcripts into `$TMP_HOME/.claude/projects/`. `pnpm cli <command>` runs the source without building. `e2e/cli.spec.ts` runs the same flow against the e2e server.
 
 ## Tests
 
@@ -96,6 +116,7 @@ To send real data to your local server, point Claude Code's `OTEL_EXPORTER_OTLP_
 pnpm test:unit    # pure functions
 pnpm test:components # React components in jsdom
 pnpm test:int     # against the prxmpt_test database (reset on each run)
+pnpm test:cli     # the CLI, with a fake server and a temporary home directory
 pnpm test:e2e     # Playwright; builds the app and serves it on :3100 against prxmpt_e2e, with axe checks and visual snapshots
 pnpm verify       # typecheck, lint, format check, all Vitest suites, production build
 ```
@@ -117,5 +138,6 @@ The app's own traces go through `@vercel/otel` (`src/instrumentation.ts`). To sh
 
 ## Project docs
 
-- `PLAN.md`: decisions, privacy and validation rules, milestones, and what comes after v1.
+- `PLAN.md`: decisions, privacy and validation rules, the device flow and backfill, milestones, and what comes after v1.
+- `cli/README.md`: the `prxmpt` package.
 - `CLAUDE.md`: commands, layout and conventions for working in the code.

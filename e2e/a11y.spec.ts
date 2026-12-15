@@ -8,6 +8,7 @@ const PUBLIC = [
   "/",
   "/signin",
   "/privacy",
+  "/device",
   "/demo-agents",
   "/demo-chat",
   "/demo-bursts",
@@ -41,6 +42,21 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("a profile with its table open passes axe", async ({ page }) => {
       await page.goto("/demo-agents");
       await page.getByText("Show as a table").click();
+      await expectNoViolations(page);
+    });
+
+    test("approving a device passes axe", async ({ page, request }) => {
+      await signIn(page, { handle: uniqueHandle("a11y") });
+      const res = await request.post("/api/cli/device/code", {
+        data: { device_name: "studio-mac" },
+      });
+      const { verification_uri_complete } = (await res.json()) as {
+        verification_uri_complete: string;
+      };
+      await page.goto(verification_uri_complete);
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: "Approve" }).click();
+      await expect(page.getByRole("status")).toBeVisible();
       await expectNoViolations(page);
     });
 

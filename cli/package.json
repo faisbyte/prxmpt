@@ -1,0 +1,26 @@
+{
+  "name": "prxmpt",
+  "version": "0.1.0",
+  "description": "Connect Claude Code and Codex to prxmpt, and upload daily counts from local history",
+  "type": "module",
+  "bin": {
+    "prxmpt": "dist/prxmpt.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "opentelemetry",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/faisbyte/prxmpt.git",
+    "directory": "cli"
+  }
+}

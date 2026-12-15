@@ -46,3 +46,13 @@ test("signed-out visitors to settings are sent to sign in", async ({
     page.getByRole("button", { name: "Sign in with GitHub" }),
   ).toBeVisible();
 });
+
+test("onboarding only returns to the device page, never off the site", async ({
+  page,
+}) => {
+  await signIn(page, { handle: null });
+  await page.goto("/onboarding?next=//evil.example/device?code=BBBBBBBB");
+  await page.getByLabel("Handle").fill(uniqueHandle("safe"));
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page).toHaveURL(/localhost:3100\/settings$/);
+});

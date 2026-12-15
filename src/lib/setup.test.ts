@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 
+import { DEFAULT_SERVER } from "./cli-constants";
 import {
   badgeMarkdown,
   claudeCodeEnv,
+  cliCommand,
   shellExports,
   settingsJson,
 } from "./setup";
@@ -66,4 +68,16 @@ test("badgeMarkdown links the badge to the profile, with a dark variant", () => 
   );
   expect(md).toContain('src="https://prxmpt.example/badge/ada.svg"');
   expect(md).toContain('alt="prxmpt activity for @ada (self-reported)"');
+});
+
+describe("cliCommand", () => {
+  test("is plain npx prxmpt on the default server", () => {
+    expect(cliCommand(DEFAULT_SERVER)).toBe("npx prxmpt");
+  });
+
+  test("names any other server, without a trailing slash", () => {
+    expect(cliCommand("https://prxmpt.example/")).toBe(
+      "npx prxmpt --server https://prxmpt.example",
+    );
+  });
 });

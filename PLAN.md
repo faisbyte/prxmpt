@@ -63,6 +63,33 @@ Cumulative metrics are ignored in v1. The setup snippet sets delta (the Claude C
 
 Caps (480 active minutes, 500 tool calls) are applied when scoring, so raw counts stay accurate. They apply to the day's total across sources, so two agents running side by side can't double the active-time credit.
 
+### The CLI and the device flow
+
+`npx prxmpt` (the `cli/` package) runs login, connect and backfill in one go. Each step is also its own command, next to `status` and `disconnect`.
+
+Login follows the OAuth device authorization grant (RFC 8628). `POST /api/cli/device/code` returns a device code and an 8-letter user code (consonants only, shown as `XXXX-XXXX`) that expire after 10 minutes. The user opens `/device`, signs in, checks the code and the device name, and approves or denies. The CLI polls `POST /api/cli/device/token` every 5 seconds and gets `authorization_pending`, `access_denied`, `expired_token` or `invalid_grant` until it is approved. The device code is stored only as a SHA-256 hash. Exchanging it moves the row from `approved` to `used` in the same transaction that creates the API token, so a code yields one token even under concurrent polls. The token is an ordinary API token named after the device ("prxmpt CLI on <hostname>"), listed on the tokens page and revocable there or with `prxmpt disconnect` (`DELETE /api/cli/token`).
+
+The CLI stores the token in the macOS keychain or the Secret Service (`secret-tool`) on Linux, passing it on stdin so it never appears in a process list, and otherwise in `~/.prxmpt/token` with mode 0600. It never prints it.
+
+`connect` merges the OTel exporter settings into `~/.claude/settings.json` (the `env` block) and `~/.codex/config.toml` (`[otel] exporter`, between `# prxmpt:start` and `# prxmpt:end` markers). It shows the change and asks first (`--yes` skips the question), backs each file up to `~/.prxmpt/backups/`, and records what it wrote in `~/.prxmpt/config.json`. An endpoint, headers or exporter that point somewhere else are left alone: the CLI explains the conflict and asks, and `--replace` takes them over. Managed settings that fix the destination skip the tool. Prompt logging (`OTEL_LOG_USER_PROMPTS`, Codex `log_user_prompt`) is never turned on. `disconnect` restores the backup byte for byte when the file is exactly as prxmpt left it, and otherwise undoes only prxmpt's own keys or marked block.
+
+### Backfill
+
+`prxmpt backfill` reads `~/.claude/projects/**/*.jsonl` and Codex's `sessions/` and `archived_sessions/` on the user's machine and works out the same daily signals there. Only per-day counts and model names are uploaded to `POST /api/cli/backfill`; a strict schema refuses any other field. `--dry-run` prints the exact body instead.
+
+| Signal                              | Claude Code transcript                                                                         | Codex rollout                                           |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| prompts_substantive / prompts_short | `user` lines the user typed (not meta, sidechain, summaries or command output), by text length | `user_message` events                                   |
+| tool_calls                          | `tool_result` blocks                                                                           | `function_call`, `custom_tool_call`, `local_shell_call` |
+| tokens_in / tokens_out              | `usage.input_tokens` / `output_tokens`, once per response id                                   | `token_count` (input minus cached input) / output       |
+| models                              | the response's `model`, per response                                                           | the turn's `model`, per `token_count`                   |
+| agent_sessions                      | a session counts once, on its first day                                                        | same                                                    |
+| agent_active_min                    | gaps between a session's events, each capped at 5 minutes                                      | same                                                    |
+
+Active minutes are an estimate: transcripts have no active-time metric, so idle gaps over 5 minutes count as 5.
+
+Reconciling with OTel: `daily_activity.from_otel` marks a row that live telemetry has counted into. OTel ingest always adds to a row and sets the flag. A backfilled row is written with the flag off and replaces its own earlier numbers on the next backfill, so uploads are idempotent. A row with the flag on is never touched by backfill and is reported back as skipped, so no day is counted from both. Two edges remain: a day where OTel started partway through keeps only the OTel part, and events the exporter has not sent yet when a backfill runs are counted by the backfill and then again by OTel when they arrive. Backfill does not move a source's "last event" time, which stays the time of the last OTel batch.
+
 ### Levels
 
 Levels 1–4 use percentile rank within the user's active days of the last 365: `level = ceil(4 × rank / n)`, where `rank` counts active-day scores at or below the day's score. Ties take the higher level, so a new user's first good day is level 4 instead of the faintest green. `user_stats.level_cutoffs` stores the upper score bound of levels 1–3 (null when a level is empty). All knobs are in `src/server/scoring/config.ts`.
@@ -86,12 +113,14 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 11. **feat/observability**: OpenTelemetry traces for tRPC procedures (ingest routes are traced since milestone 7).
 12. **docs/readme**: local setup, tests, deployment, connecting Claude Code.
 13. **feat/redesign**: the Track replaces the heatmap on the profile, badge and a new share image; every page restyled; sign-in, privacy and split settings pages; demo personas and `pnpm db:seed`; component tests, axe checks and visual snapshots.
+14. **feat/cli**: the `prxmpt` package (login, connect, backfill, status, disconnect), the device flow and `/device`, the backfill and status routes, and `npx prxmpt` as the way to connect on the home, onboarding and settings pages.
 
 ## Next steps (out of scope for v1)
 
-- Backfill CLI, published as the `prxmpt` package with a `prxmpt` bin, that reads local session logs (`~/.claude/projects/**/*.jsonl`, Codex session files) for history from before OTel was connected. It would send the same per-day counts through the ingest API.
-- Importers for ChatGPT and Claude.ai data exports.
-- Codex CLI and Gemini CLI event mappings. The receiver is source-agnostic; each tool needs its own attribute allowlist, checked against its docs.
+- Codex event mapping in the OTLP receiver. `prxmpt connect` already points Codex's exporter at prxmpt and backfill uploads Codex history, but the receiver only maps `claude-code` events, so live Codex events are dropped until it learns `codex.*` events.
+- `prxmpt import <export.zip>` for ChatGPT and Claude.ai data exports (the `chatgpt_export` and `claude_export` source kinds are kept for it).
+- Gemini CLI event mapping. The receiver is source-agnostic; each tool needs its own attribute allowlist, checked against its docs.
+- Publishing the `prxmpt` package to npm, with the production URL as its default server.
 - OTLP protobuf (`http/protobuf`) so users don't need to override the protocol.
 - Cumulative-temporality metrics.
 - Pruning `ingest_keys` rows older than the 365-day ingest window (older events are rejected anyway, so their keys are no longer needed).

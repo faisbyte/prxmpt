@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-prxmpt: a year of AI chat and coding-agent usage drawn as one Track (prompts above the line, agent minutes below). Users connect Claude Code's OpenTelemetry exporter; the server keeps per-day counts only. See PLAN.md for milestones and design decisions, DESIGN.md for the visual design.
+prxmpt: a year of AI chat and coding-agent usage drawn as one Track (prompts above the line, agent minutes below). Users connect Claude Code's OpenTelemetry exporter with `npx prxmpt` (the CLI in `cli/`), which can also backfill daily counts from local history; the server keeps per-day counts only. See PLAN.md for milestones and design decisions, DESIGN.md for the visual design.
 
 ## Commands
 
@@ -13,6 +13,9 @@ pnpm db:seed        # replace the four demo-* profiles in DATABASE_URL with a fr
 pnpm test:unit      # Vitest, pure functions (src/**/*.test.ts)
 pnpm test:components # Vitest + jsdom + Testing Library (src/**/*.test.tsx)
 pnpm test:int       # Vitest against real Postgres (src/**/*.int.test.ts), resets prxmpt_test
+pnpm test:cli       # Vitest for the CLI (cli/**/*.test.ts), fake server and temp HOME
+pnpm cli <command>  # run the CLI from source
+pnpm cli:build      # bundle the CLI to cli/dist/prxmpt.mjs (esbuild, no runtime dependencies)
 pnpm test:e2e       # Playwright; builds the app and serves it on :3100 against prxmpt_e2e (seeded with the demo profiles), including axe and visual snapshots
 pnpm format         # Prettier (with Tailwind class sorting)
 pnpm verify         # typecheck + lint (zero warnings) + format check + all Vitest + production build
@@ -31,6 +34,9 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - `src/server/auth/`: Auth.js config.
 - `src/server/scoring/`: `config.ts` holds every weight, cap and threshold. `score.ts`, `streaks.ts` and `score-user.ts` are pure; `recompute.ts` rebuilds `daily_scores` and `user_stats` for one user from `daily_activity`.
 - `src/server/ingest/`: OTLP/HTTP JSON receiver. `parse.ts` turns payloads into count-only events (the attribute allowlist lives here), `store.ts` dedupes and upserts `daily_activity`, `http.ts` handles auth, rate limit, size limits and responses, `rate-limit.ts` is the per-token limiter.
+- `src/server/cli/`: the CLI's server side. `device.ts` is the device authorization flow (`/api/cli/device/*`, approved on `/device`), `backfill.ts` stores backfilled days (reconciliation with OTel is in PLAN.md, "Backfill"), `status.ts` answers `prxmpt status`, and `http.ts` wraps the bearer-token routes with a span, auth and the rate limit.
+- `src/lib/cli-api.ts`: the zod schemas shared by the routes and the CLI. `cli-constants.ts` holds what the CLI bundle needs without zod.
+- `cli/`: the `prxmpt` npm package. `commands.ts` holds the commands, `claude-settings.ts` and `codex-config.ts` plan and undo config edits as pure functions, `history.ts` turns local transcripts into daily counts, `token-store.ts` picks the keychain or a 0600 file, and `context.ts` is the injected environment (home, env, fetch, prompts) that tests replace.
 - `src/server/telemetry.ts`: `inSpan` and `errorSummary` for the app's own tracing.
 - `src/app/[handle]/`: public profile, its table view (`day-table.tsx`), model list and share image (`opengraph-image.tsx`).
 - `src/app/_components/track-view.tsx`: the interactive Track (a slider over the year with a readout and legend). The landing page shows it with demo data. `share-card.tsx` is the Open Graph card; its Archivo fonts are in `assets/fonts`.
@@ -53,6 +59,8 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - `daily_activity` holds raw counts. Caps are applied when scoring, never when storing.
 - Never store prompt text, responses, tool inputs, commands or file contents.
 - Never put request bodies, event attributes or error messages in spans or logs. Log `errorSummary(e)` (name and code), never `e` or `e.message`; don't use `span.recordException`. `no-leak.int.test.ts` checks this.
+- CLI tests never touch the real home directory: they build a `Context` with a temp `home` and a fake server, and e2e runs the built CLI with `HOME` set to a temp directory and `PRXMPT_TOKEN_STORE=file`.
+- The CLI bundle imports from `src/lib` only modules that don't pull in zod or server code; check `cli/dist/prxmpt.mjs` stays small after changing its imports.
 - Tests that ingest events pin the clock with `vi.useFakeTimers({ toFake: ["Date"] })`, because events older than 365 days are rejected.
 
 ## Design

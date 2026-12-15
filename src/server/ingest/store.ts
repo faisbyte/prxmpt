@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 
+import { SOURCE_LABELS } from "~/lib/cli-constants";
 import { localDateOf, type IsoDate } from "~/lib/dates";
 import type { Db } from "~/server/db";
 import { dailyActivity, ingestKeys, sources, users } from "~/server/db/schema";
@@ -12,11 +13,7 @@ import { recomputeUser } from "~/server/scoring/recompute";
 
 import type { ActivityEvent, SourceKind } from "./parse";
 
-const SOURCE_LABELS: Record<SourceKind, string> = {
-  claude_code: "Claude Code",
-};
-
-const snakeCase = (s: string) =>
+export const snakeCase = (s: string) =>
   s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 /** Postgres allows 65,535 bind parameters per statement. */
@@ -139,6 +136,7 @@ export async function storeEvents(
                 GROUP BY k
               ) totals
             )`,
+            fromOtel: true,
             updatedAt: now,
           },
         });

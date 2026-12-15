@@ -4,3 +4,4 @@ tests/fixtures/
 .next/
 playwright-report/
 test-results/
+cli/dist/

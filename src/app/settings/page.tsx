@@ -19,8 +19,8 @@ export default async function SettingsPage() {
     <>
       <Section
         id="connect"
-        title="Connect Claude Code"
-        description="Claude Code sends OpenTelemetry to this site with your token. Only per-day counts are kept."
+        title="Connect Claude Code and Codex"
+        description="Run this on each computer you use. It shows every change before it makes it, and only per-day counts are kept."
       >
         <ConnectPanel origin={origin} />
       </Section>

@@ -23,6 +23,12 @@ export default defineConfig({
         },
       },
       {
+        test: {
+          name: "cli",
+          include: ["cli/**/*.test.ts"],
+        },
+      },
+      {
         ...shared,
         test: {
           name: "components",

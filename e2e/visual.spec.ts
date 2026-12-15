@@ -39,6 +39,11 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
         await shoot(page, `privacy-${suffix}`);
       });
 
+      test("device", async ({ page }) => {
+        await page.goto("/device");
+        await shoot(page, `device-${suffix}`);
+      });
+
       for (const handle of [
         "demo-agents",
         "demo-chat",

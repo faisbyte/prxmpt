@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { CliCommand } from "~/app/_components/cli-command";
 import { CodeBlock } from "~/app/_components/code-block";
 import { settingsJson, shellExports } from "~/lib/setup";
 
@@ -22,7 +23,43 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
   );
 }
 
+/** What the command changes, said before anyone runs it. */
+const WHAT_IT_DOES = [
+  "Signs in through your browser and keeps a token for this computer in its keychain",
+  "Adds prxmpt's exporter to ~/.claude/settings.json and ~/.codex/config.toml after showing you the change, with a backup of each file",
+  "Uploads daily counts from your local history. Prompt text never leaves your computer",
+  "npx prxmpt disconnect undoes all of it and revokes the token",
+];
+
 export function ConnectPanel({ origin }: { origin: string }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <CliCommand origin={origin} />
+      <ul className="flex flex-col gap-2 text-sm text-ink-2">
+        {WHAT_IT_DOES.map((line) => (
+          <li key={line} className="flex gap-3">
+            <span
+              aria-hidden
+              className="mt-2 h-px w-3 shrink-0 bg-line-strong"
+            />
+            {line}
+          </li>
+        ))}
+      </ul>
+      <details className="border-t border-line pt-4">
+        <summary className="cursor-pointer text-sm font-medium text-ink-2 hover:text-ink">
+          Advanced: set it up by hand
+        </summary>
+        <div className="mt-6">
+          <ManualSetup origin={origin} />
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** Claude Code only: a token and the exporter's environment variables. */
+function ManualSetup({ origin }: { origin: string }) {
   const [token, setToken] = useState<string | null>(null);
   const options = { origin, token: token ?? "<token>" };
 

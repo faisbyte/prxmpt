@@ -2,11 +2,23 @@ import { expect, test } from "@playwright/test";
 
 import { createToken, realBatches, signIn, uniqueHandle } from "./helpers";
 
-test("the setup snippet fills in a new token and this site's endpoint", async ({
+test("setup leads with the one-line command for this server", async ({
+  page,
+}) => {
+  await signIn(page, { handle: uniqueHandle("cmd") });
+  await page.goto("/settings");
+  await expect(page.getByTestId("cli-command")).toContainText(
+    "npx prxmpt --server http://localhost:3100",
+  );
+  await expect(page.getByTestId("setup-snippet")).toBeHidden();
+});
+
+test("the manual setup fills in a new token and this site's endpoint", async ({
   page,
 }) => {
   await signIn(page, { handle: uniqueHandle("setup") });
   await page.goto("/settings");
+  await page.getByText("Advanced: set it up by hand").click();
 
   const snippet = page.getByTestId("setup-snippet");
   await expect(snippet).toContainText(

@@ -3,26 +3,13 @@
 
 import { gzipSync } from "node:zlib";
 
-import { trace } from "@opentelemetry/api";
-import {
-  BasicTracerProvider,
-  InMemorySpanExporter,
-  SimpleSpanProcessor,
-} from "@opentelemetry/sdk-trace-base";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  test,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { POST as postLogs } from "~/app/api/otlp/v1/logs/route";
 import { dumpAllRows, resetDb } from "../../../tests/helpers/db";
 import { createUser } from "../../../tests/helpers/fixtures";
 import { logsPayload } from "../../../tests/helpers/otlp";
+import { setUpLeakCapture } from "../../../tests/helpers/leaks";
 import { callerFor } from "../../../tests/helpers/trpc";
 
 import * as store from "./store";
@@ -35,44 +22,10 @@ vi.mock("./store", async (importOriginal) => {
 const MARK = "LEAK-CANARY-c41d";
 const T = "2026-03-10T09:15:00.000Z";
 
-const exporter = new InMemorySpanExporter();
-let output: string[] = [];
-
-beforeAll(() => {
-  trace.setGlobalTracerProvider(
-    new BasicTracerProvider({
-      spanProcessors: [new SimpleSpanProcessor(exporter)],
-    }),
-  );
-});
-afterAll(() => trace.disable());
+const captured = setUpLeakCapture();
 
 beforeEach(async () => {
   await resetDb();
-  exporter.reset();
-  output = [];
-  for (const method of ["log", "info", "warn", "error", "debug"] as const) {
-    vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
-      output.push(
-        args
-          .map((a) =>
-            a instanceof Error
-              ? `${a.message}\n${a.stack}`
-              : (JSON.stringify(a) ?? String(a)),
-          )
-          .join(" "),
-      );
-    });
-  }
-  for (const stream of [process.stdout, process.stderr]) {
-    const write = stream.write.bind(stream);
-    vi.spyOn(stream, "write").mockImplementation(
-      (chunk: string | Uint8Array, ...rest: unknown[]) => {
-        output.push(String(chunk));
-        return write(chunk, ...(rest as []));
-      },
-    );
-  }
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-03-11T00:00:00.000Z"));
 });
@@ -129,25 +82,11 @@ const leakyPayload = () =>
     ]),
   );
 
-function spansText() {
-  return exporter
-    .getFinishedSpans()
-    .map((s) =>
-      JSON.stringify({
-        name: s.name,
-        attributes: s.attributes,
-        events: s.events,
-        status: s.status,
-      }),
-    )
-    .join("\n");
-}
-
 function expectNoLeak() {
-  const spans = spansText();
+  const spans = captured.spans();
   expect(spans).toContain("otlp.ingest"); // the exporter did capture our span
   expect(spans).not.toContain(MARK);
-  expect(output.join("\n")).not.toContain(MARK);
+  expect(captured.output()).not.toContain(MARK);
 }
 
 test("a normal batch leaks nothing into the DB, spans or logs", async () => {
@@ -183,6 +122,6 @@ test("a database error whose message quotes payload values leaks nothing", async
   const res = await post(leakyPayload(), await token());
   expect(res.status).toBe(500);
   expect(await res.text()).not.toContain(MARK);
-  expect(output.join("\n")).toContain("OTLP ingest failed"); // the error path did log
+  expect(captured.output()).toContain("OTLP ingest failed"); // the error path did log
   expectNoLeak();
 });

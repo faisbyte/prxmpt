@@ -8,6 +8,7 @@
 
 import { createHash } from "node:crypto";
 
+import { MODEL_NAME } from "~/lib/model-name";
 import {
   INGEST_MAX_AGE_DAYS,
   INGEST_MAX_FUTURE_HOURS,
@@ -132,8 +133,6 @@ function sourceOf(resource: unknown): SourceKind | undefined {
 
 type Signal = Pick<ActivityEvent, "counts" | "model">;
 
-/** Model ids like "claude-opus-5-5" or Bedrock ARNs; anything else is dropped. */
-const MODEL_NAME = /^[\w.:/@-]{1,128}$/;
 const modelName = (v: string | undefined) =>
   v && MODEL_NAME.test(v) ? v : undefined;
 

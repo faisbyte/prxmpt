@@ -28,10 +28,10 @@ export type OtlpSignal = keyof typeof SIGNALS;
 /** Applies to the body as sent and again after gzip decompression. */
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
-class TooLarge extends Error {}
+export class TooLarge extends Error {}
 
 /** Reads the body, stopping as soon as it passes `limit` bytes. */
-async function readBody(req: Request, limit: number): Promise<Buffer> {
+export async function readBody(req: Request, limit: number): Promise<Buffer> {
   if (Number(req.headers.get("content-length") ?? 0) > limit)
     throw new TooLarge();
   const chunks: Uint8Array[] = [];

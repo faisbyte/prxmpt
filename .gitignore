@@ -48,3 +48,6 @@ yarn-error.log*
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# the CLI bundle, built by pnpm cli:build
+/cli/dist/

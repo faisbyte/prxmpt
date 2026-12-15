@@ -15,6 +15,13 @@
       "when": 1797241492806,
       "tag": "0001_parched_vision",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797269417685,
+      "tag": "0002_spooky_pyro",
+      "breakpoints": true
     }
   ]
 }
