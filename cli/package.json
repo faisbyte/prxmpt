@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Connect Claude Code and Codex to prxmpt, and upload daily counts from local history",
   "license": "MIT",
+  "homepage": "https://prxmpt.xyz",
+  "bugs": {
+    "url": "https://github.com/faisbyte/prxmpt/issues"
+  },
   "type": "module",
   "bin": {
     "prxmpt": "dist/prxmpt.mjs"

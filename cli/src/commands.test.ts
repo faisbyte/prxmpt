@@ -19,7 +19,7 @@ const SERVER = "https://prxmpt.example";
 const TOKEN = "prxmpt_tok3n";
 const MARK = "SECRET-PROMPT-51cd";
 
-type Call = { method: string; path: string; body?: unknown };
+type Call = { method: string; origin: string; path: string; body?: unknown };
 
 /** An in-memory prxmpt server, enough for the CLI's five routes. */
 function fakeServer({
@@ -45,7 +45,7 @@ function fakeServer({
     const body = init?.body
       ? (JSON.parse(init.body as string) as unknown)
       : undefined;
-    calls.push({ method, path: url.pathname, body });
+    calls.push({ method, origin: url.origin, path: url.pathname, body });
     const authed =
       !revoked &&
       new Headers(init?.headers).get("authorization") === `Bearer ${TOKEN}`;
@@ -174,6 +174,16 @@ const CLAUDE_BEFORE = `{\n  "model": "opus",\n  "env": {\n    "DISABLE_AUTOUPDAT
 const CODEX_BEFORE = `model = "gpt-5-codex"\n\n[tui]\nnotifications = true\n`;
 
 describe("login", () => {
+  test("uses the public site when no server is given", async () => {
+    const h = harness();
+    const { code } = await h.cli("login");
+    expect(code).toBe(0);
+    expect(h.opened).toEqual(["https://prxmpt.xyz/device?code=WDJB-MJHT"]);
+    expect(new Set(h.server.calls.map((c) => c.origin))).toEqual(
+      new Set(["https://prxmpt.xyz"]),
+    );
+  });
+
   test("shows a code, opens the browser, waits for approval and stores the token", async () => {
     const h = harness();
     const { code, output } = await h.cli("login", "--server", SERVER);

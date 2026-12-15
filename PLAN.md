@@ -112,13 +112,14 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 12. **docs/readme**: local setup, tests, deployment, connecting Claude Code.
 13. **feat/redesign**: the Track replaces the heatmap on the profile, badge and a new share image; every page restyled; sign-in, privacy and split settings pages; demo personas and `pnpm db:seed`; component tests, axe checks and visual snapshots.
 14. **feat/cli**: the `prxmpt` package (login, connect, backfill, status, disconnect), the device flow and `/device`, the backfill and status routes, and `npx prxmpt` as the way to connect on the home, onboarding and settings pages.
+15. **feat/live-server**: the CLI's default server is the production deployment, https://prxmpt.xyz.
 
 ## Next steps (out of scope for v1)
 
 - Codex event mapping in the OTLP receiver. `prxmpt connect` already points Codex's exporter at prxmpt and backfill uploads Codex history, but the receiver only maps `claude-code` events, so live Codex events are dropped until it learns `codex.*` events.
 - `prxmpt import <export.zip>` for ChatGPT and Claude.ai data exports (the `chatgpt_export` and `claude_export` source kinds are kept for it).
 - Gemini CLI event mapping. The receiver is source-agnostic; each tool needs its own attribute allowlist, checked against its docs.
-- Publishing the `prxmpt` package to npm, with the production URL as its default server.
+- Publishing the `prxmpt` package to npm (its default server is already https://prxmpt.xyz).
 - OTLP protobuf (`http/protobuf`) so users don't need to override the protocol.
 - Cumulative-temporality metrics.
 - Pruning `ingest_keys` rows older than the 365-day ingest window (older events are rejected anyway, so their keys are no longer needed).

@@ -7,6 +7,8 @@ A public profile for your AI coding-agent activity. prxmpt draws a year of use a
 
 Activity is self-reported: it comes from your own tools, and anyone with a token can send numbers. Profiles and badges say so.
 
+The hosted site is [prxmpt.xyz](https://prxmpt.xyz).
+
 ## How it works
 
 1. **Sign in with GitHub** and choose a handle and time zone. GitHub is used for sign-in only; prxmpt doesn't read your repositories.
@@ -44,7 +46,7 @@ export CLAUDE_CODE_ENABLE_TELEMETRY="1"
 export OTEL_LOGS_EXPORTER="otlp"
 export OTEL_METRICS_EXPORTER="otlp"
 export OTEL_EXPORTER_OTLP_PROTOCOL="http/json"
-export OTEL_EXPORTER_OTLP_ENDPOINT="https://your-prxmpt-site/api/otlp"
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://prxmpt.xyz/api/otlp"
 export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer prxmpt_..."
 export OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE="delta"
 ```
@@ -58,15 +60,15 @@ The receiver accepts JSON only, so the protocol line is required (Claude Code de
 Settings has a ready-made snippet. It uses a `<picture>` element so GitHub's dark theme gets the dark badge:
 
 ```html
-<a href="https://your-prxmpt-site/your-handle">
+<a href="https://prxmpt.xyz/your-handle">
   <picture>
     <source
       media="(prefers-color-scheme: dark)"
-      srcset="https://your-prxmpt-site/badge/your-handle.svg?theme=dark"
+      srcset="https://prxmpt.xyz/badge/your-handle.svg?theme=dark"
     />
     <img
       alt="prxmpt activity for @your-handle (self-reported)"
-      src="https://your-prxmpt-site/badge/your-handle.svg"
+      src="https://prxmpt.xyz/badge/your-handle.svg"
     />
   </picture>
 </a>
@@ -117,7 +119,7 @@ prxmpt runs on Vercel with any hosted Postgres.
 
 4. Deploy. The `vercel-build` script applies database migrations before building, so `DATABASE_URL` must be available at build time.
 
-Point the CLI at your deployment with `npx prxmpt --server https://<your-domain>`. The app's own traces go through `@vercel/otel`; to export them, add a Vercel OpenTelemetry integration or set the standard `OTEL_EXPORTER_OTLP_*` variables.
+The CLI talks to `https://prxmpt.xyz` unless told otherwise. Point it at your deployment with `npx prxmpt --server https://<your-domain>` (or `PRXMPT_SERVER`); it remembers the server after you sign in. The app's own traces go through `@vercel/otel`; to export them, add a Vercel OpenTelemetry integration or set the standard `OTEL_EXPORTER_OTLP_*` variables.
 
 ## Development
 

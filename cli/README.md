@@ -1,6 +1,6 @@
 # prxmpt
 
-Connects Claude Code and Codex to your [prxmpt](https://github.com/faisbyte/prxmpt) profile and uploads daily counts from your local history.
+Connects Claude Code and Codex to your [prxmpt](https://prxmpt.xyz) profile and uploads daily counts from your local history.
 
 ```sh
 npx prxmpt
@@ -16,7 +16,7 @@ With no command it signs you in, connects both tools, then uploads your history.
 | `prxmpt status`     | Shows what's connected, when the last event arrived and today's counts                                |
 | `prxmpt disconnect` | Undoes `connect`, restores your files and revokes the token                                           |
 
-Options: `--server <url>`, `--yes` (don't ask before changing files), `--dry-run` (backfill: print what would be sent and send nothing), `--replace` (connect: replace another collector), `--no-browser`.
+Options: `--server <url>` (default `https://prxmpt.xyz`, for a self-hosted prxmpt), `--yes` (don't ask before changing files), `--dry-run` (backfill: print what would be sent and send nothing), `--replace` (connect: replace another collector), `--no-browser`.
 
 ## What it changes on your computer
 
@@ -37,7 +37,7 @@ Days that live telemetry has already counted are skipped, so running backfill ag
 
 ## Environment
 
-- `PRXMPT_SERVER`: the server, if you don't pass `--server`.
+- `PRXMPT_SERVER`: the server, if you don't pass `--server`. Defaults to `https://prxmpt.xyz`.
 - `CLAUDE_CONFIG_DIR`, `CODEX_HOME`: used in place of `~/.claude` and `~/.codex`, as the tools themselves do.
 - `PRXMPT_HOME`: used in place of `~/.prxmpt`.
 - `PRXMPT_TOKEN_STORE=file`: keep the token in `~/.prxmpt/token` instead of the keychain.

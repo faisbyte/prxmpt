@@ -5,7 +5,7 @@
  * The server `npx prxmpt` talks to unless told otherwise. Pages served from
  * any other origin show the command with `--server <origin>`.
  */
-export const DEFAULT_SERVER = "http://localhost:3000";
+export const DEFAULT_SERVER = "https://prxmpt.xyz";
 
 /** Sources the CLI can read local history for. */
 export const BACKFILL_SOURCES = ["claude_code", "codex"] as const;

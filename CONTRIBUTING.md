@@ -29,7 +29,7 @@ pnpm dev                # http://localhost:3000
 | `pnpm test:cli`        | The CLI (`cli/**/*.test.ts`), with a fake server and a temporary home directory                 |
 | `pnpm test:e2e`        | Playwright: builds the app, serves it on :3100 against `prxmpt_e2e`, with axe and visual checks |
 | `pnpm verify`          | Typecheck, lint (zero warnings), format check, every Vitest suite and a production build        |
-| `pnpm cli <command>`   | Run the CLI from source                                                                         |
+| `pnpm cli <command>`   | Run the CLI from source (add `--server http://localhost:3000`, or it talks to prxmpt.xyz)       |
 | `pnpm cli:build`       | Bundle the CLI to `cli/dist/prxmpt.mjs`                                                         |
 | `pnpm icons`           | Render `favicon.ico` and `apple-icon.png` from `src/app/icon.svg`                               |
 | `pnpm format`          | Prettier, with Tailwind class sorting                                                           |
