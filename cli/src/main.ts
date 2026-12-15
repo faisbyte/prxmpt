@@ -10,13 +10,14 @@ import {
   status,
   type Options,
 } from "./commands";
+import { NPX_COMMAND } from "../../src/lib/cli-constants";
 import type { Context } from "./context";
 
 const VERSION = "0.1.0";
 
 const HELP = `prxmpt: connect Claude Code and Codex to your prxmpt profile
 
-Usage: npx prxmpt [command] [options]
+Usage: ${NPX_COMMAND} [command] [options]
 
 With no command, prxmpt signs in, connects, then uploads your history.
 

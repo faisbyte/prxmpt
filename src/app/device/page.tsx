@@ -9,6 +9,7 @@ import {
   PageTitle,
   SiteHeader,
 } from "~/app/_components/ui";
+import { NPX_COMMAND } from "~/lib/cli-constants";
 import { formatUserCode, parseUserCode } from "~/lib/user-code";
 import { auth, signIn } from "~/server/auth";
 import { api } from "~/trpc/server";
@@ -109,14 +110,14 @@ export default async function DevicePage({ searchParams }: Props) {
           </span>{" "}
           wants a token to send daily activity counts to{" "}
           <span className="font-medium text-ink">@{me.handle}</span>. Approve
-          only if you just ran npx prxmpt on that computer and its terminal
+          only if you just ran {NPX_COMMAND} on that computer and its terminal
           shows this code.
         </p>
         <DeviceApproval userCode={shown} />
       </div>
     ) : (
       <p className="mt-8 text-ink-2">
-        This code has expired or was already used. Run npx prxmpt login again
+        This code has expired or was already used. Run {NPX_COMMAND} login again
         for a new one.
       </p>
     );

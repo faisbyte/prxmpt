@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { CliCommand } from "~/app/_components/cli-command";
 import { CodeBlock } from "~/app/_components/code-block";
+import { NPX_COMMAND } from "~/lib/cli-constants";
 import { settingsJson, shellExports } from "~/lib/setup";
 
 import { CreateToken } from "./tokens-section";
@@ -28,7 +29,7 @@ const WHAT_IT_DOES = [
   "Signs in through your browser and keeps a token for this computer in its keychain",
   "Adds prxmpt's exporter to ~/.claude/settings.json and ~/.codex/config.toml after showing you the change, with a backup of each file",
   "Uploads daily counts from your local history. Prompt text never leaves your computer",
-  "npx prxmpt disconnect undoes all of it and revokes the token",
+  `${NPX_COMMAND} disconnect undoes all of it and revokes the token`,
 ];
 
 export function ConnectPanel({ origin }: { origin: string }) {

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Choose a handle" };
 type Props = { searchParams: Promise<{ next?: string }> };
 
 export default async function OnboardingPage({ searchParams }: Props) {
-  // Set when a new user came from approving `npx prxmpt` in the browser.
+  // Set when a new user came from approving `npx @prxmpt/cli` in the browser.
   const next = deviceReturnPath((await searchParams).next);
   const me = await requireSignedIn();
   if (me.handle) redirect(next ?? "/settings");

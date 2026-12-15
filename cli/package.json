@@ -1,5 +1,5 @@
 {
-  "name": "prxmpt",
+  "name": "@prxmpt/cli",
   "version": "0.1.0",
   "description": "Connect Claude Code and Codex to prxmpt, and upload daily counts from local history",
   "license": "MIT",
@@ -27,5 +27,8 @@
     "type": "git",
     "url": "git+https://github.com/faisbyte/prxmpt.git",
     "directory": "cli"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -395,7 +395,9 @@ describe("disconnect", () => {
       ),
     ).toBe(true);
     expect(existsSync(join(home, ".prxmpt", "token"))).toBe(false);
-    expect((await h.cli("status")).output).toContain("Not signed in");
+    expect((await h.cli("status")).output).toContain(
+      "Run npx @prxmpt/cli to set up.",
+    );
   });
 
   test("deletes files that prxmpt created", async () => {
@@ -569,6 +571,7 @@ describe("prxmpt with no command", () => {
 test("--help lists the commands", async () => {
   const { code, output } = await harness().cli("--help");
   expect(code).toBe(0);
+  expect(output).toContain("Usage: npx @prxmpt/cli [command] [options]");
   for (const command of [
     "login",
     "connect",

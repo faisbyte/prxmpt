@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { buttonPrimary, buttonSecondary } from "~/app/_components/ui";
+import { NPX_COMMAND } from "~/lib/cli-constants";
 import { api } from "~/trpc/react";
 
 /** Approve and Deny for one pending code, then the outcome. */
@@ -17,7 +18,7 @@ export function DeviceApproval({ userCode }: { userCode: string }) {
       ),
     onError: () =>
       setOutcome(
-        "This code has expired or was already used. Run npx prxmpt login again for a new one.",
+        `This code has expired or was already used. Run ${NPX_COMMAND} login again for a new one.`,
       ),
   });
 

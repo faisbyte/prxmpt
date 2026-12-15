@@ -1,7 +1,7 @@
 // Copy-paste setup for connecting Claude Code. Prompt and tool-detail logging
 // stay off: the server drops that content anyway, so there is no reason to send it.
 
-import { DEFAULT_SERVER } from "./cli-constants";
+import { DEFAULT_SERVER, NPX_COMMAND } from "./cli-constants";
 
 type Options = { origin: string; token: string };
 
@@ -58,5 +58,7 @@ export function badgeMarkdown({
 /** The one command that sets everything up, naming this server unless it's the default. */
 export function cliCommand(origin: string): string {
   const site = base(origin);
-  return site === DEFAULT_SERVER ? "npx prxmpt" : `npx prxmpt --server ${site}`;
+  return site === DEFAULT_SERVER
+    ? NPX_COMMAND
+    : `${NPX_COMMAND} --server ${site}`;
 }

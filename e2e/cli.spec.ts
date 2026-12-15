@@ -1,4 +1,4 @@
-// The whole `npx prxmpt` flow against the e2e server: the built CLI bundle
+// The whole `npx @prxmpt/cli` flow against the e2e server: the built CLI bundle
 // runs with HOME in a temporary folder and a minimal environment, so no real
 // Claude Code or Codex config, and no real keychain, is ever touched.
 
@@ -121,7 +121,7 @@ function prxmpt(args: string[], onOutput?: (text: string) => void) {
   );
 }
 
-test("npx prxmpt signs in, connects, backfills, and disconnect undoes it", async ({
+test("npx @prxmpt/cli signs in, connects, backfills, and disconnect undoes it", async ({
   page,
   request,
 }) => {

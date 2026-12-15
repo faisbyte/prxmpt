@@ -71,13 +71,13 @@ test("badgeMarkdown links the badge to the profile, with a dark variant", () => 
 });
 
 describe("cliCommand", () => {
-  test("is plain npx prxmpt on the default server", () => {
-    expect(cliCommand(DEFAULT_SERVER)).toBe("npx prxmpt");
+  test("is plain npx @prxmpt/cli on the default server", () => {
+    expect(cliCommand(DEFAULT_SERVER)).toBe("npx @prxmpt/cli");
   });
 
   test("names any other server, without a trailing slash", () => {
     expect(cliCommand("https://prxmpt.example/")).toBe(
-      "npx prxmpt --server https://prxmpt.example",
+      "npx @prxmpt/cli --server https://prxmpt.example",
     );
   });
 });

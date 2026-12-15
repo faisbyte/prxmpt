@@ -63,7 +63,7 @@ Caps (480 active minutes, 500 tool calls) are applied when scoring, so raw count
 
 ### The CLI and the device flow
 
-`npx prxmpt` (the `cli/` package) runs login, connect and backfill in one go. Each step is also its own command, next to `status` and `disconnect`.
+`npx @prxmpt/cli` (the `cli/` package, published to npm as `@prxmpt/cli` because npm refuses the bare name `prxmpt` as too close to `prompt`) runs login, connect and backfill in one go. Each step is also its own command, next to `status` and `disconnect`.
 
 Login follows the OAuth device authorization grant (RFC 8628). `POST /api/cli/device/code` returns a device code and an 8-letter user code (consonants only, shown as `XXXX-XXXX`) that expire after 10 minutes. The user opens `/device`, signs in, checks the code and the device name, and approves or denies. The CLI polls `POST /api/cli/device/token` every 5 seconds and gets `authorization_pending`, `access_denied`, `expired_token` or `invalid_grant` until it is approved. The device code is stored only as a SHA-256 hash. Exchanging it moves the row from `approved` to `used` in the same transaction that creates the API token, so a code yields one token even under concurrent polls. The token is an ordinary API token named after the device ("prxmpt CLI on <hostname>"), listed on the tokens page and revocable there or with `prxmpt disconnect` (`DELETE /api/cli/token`).
 
@@ -113,13 +113,13 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 13. **feat/redesign**: the Track replaces the heatmap on the profile, badge and a new share image; every page restyled; sign-in, privacy and split settings pages; demo personas and `pnpm db:seed`; component tests, axe checks and visual snapshots.
 14. **feat/cli**: the `prxmpt` package (login, connect, backfill, status, disconnect), the device flow and `/device`, the backfill and status routes, and `npx prxmpt` as the way to connect on the home, onboarding and settings pages.
 15. **feat/live-server**: the CLI's default server is the production deployment, https://prxmpt.xyz.
+16. **feat/npm-name**: the CLI is published as `@prxmpt/cli`; every page and message shows `npx @prxmpt/cli`.
 
 ## Next steps (out of scope for v1)
 
 - Codex event mapping in the OTLP receiver. `prxmpt connect` already points Codex's exporter at prxmpt and backfill uploads Codex history, but the receiver only maps `claude-code` events, so live Codex events are dropped until it learns `codex.*` events.
 - `prxmpt import <export.zip>` for ChatGPT and Claude.ai data exports (the `chatgpt_export` and `claude_export` source kinds are kept for it).
 - Gemini CLI event mapping. The receiver is source-agnostic; each tool needs its own attribute allowlist, checked against its docs.
-- Publishing the `prxmpt` package to npm (its default server is already https://prxmpt.xyz).
 - OTLP protobuf (`http/protobuf`) so users don't need to override the protocol.
 - Cumulative-temporality metrics.
 - Pruning `ingest_keys` rows older than the 365-day ingest window (older events are rejected anyway, so their keys are no longer needed).

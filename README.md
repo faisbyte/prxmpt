@@ -12,7 +12,7 @@ The hosted site is [prxmpt.xyz](https://prxmpt.xyz).
 ## How it works
 
 1. **Sign in with GitHub** and choose a handle and time zone. GitHub is used for sign-in only; prxmpt doesn't read your repositories.
-2. **Run `npx prxmpt`** on your computer. It points your coding agent's OpenTelemetry export at prxmpt and uploads daily counts from your local history.
+2. **Run `npx @prxmpt/cli`** on your computer. It points your coding agent's OpenTelemetry export at prxmpt and uploads daily counts from your local history.
 3. **Use your tools as usual.** New activity arrives within about a minute and appears on your profile.
 
 The server keeps per-day counts only. Prompt text, responses, tool inputs, commands and file contents are never stored, even when a client sends them.
@@ -24,17 +24,17 @@ The server keeps per-day counts only. Prompt text, responses, tool inputs, comma
 | Claude Code | Yes           | Yes              |
 | Codex CLI   | Not yet       | Yes              |
 
-The receiver doesn't map Codex's live events yet. `prxmpt connect` already configures Codex's exporter, so live Codex activity will start counting once it does. Codex history can be backfilled today.
+The receiver doesn't map Codex's live events yet. `npx @prxmpt/cli connect` already configures Codex's exporter, so live Codex activity will start counting once it does. Codex history can be backfilled today.
 
 ## Connect your tools
 
 ```sh
-npx prxmpt
+npx @prxmpt/cli
 ```
 
 This signs you in through your browser, connects Claude Code and Codex, then uploads your history. Before changing any file it shows the exact change, asks for confirmation and makes a backup. It leaves an existing OpenTelemetry setup, such as an employer's collector, alone unless you choose to replace it. Prompt logging is never turned on.
 
-Each step is also its own command: `prxmpt login`, `connect`, `backfill`, `status` and `disconnect`. [`cli/README.md`](cli/README.md) lists every option and exactly what changes on your computer. `prxmpt backfill --dry-run` prints the exact upload without sending it.
+Each step is also its own command, such as `npx @prxmpt/cli status`: `login`, `connect`, `backfill`, `status` and `disconnect`. [`cli/README.md`](cli/README.md) lists every option and exactly what changes on your computer. `npx @prxmpt/cli backfill --dry-run` prints the exact upload without sending it.
 
 <details>
 <summary>Manual setup for Claude Code</summary>
@@ -119,7 +119,7 @@ prxmpt runs on Vercel with any hosted Postgres.
 
 4. Deploy. The `vercel-build` script applies database migrations before building, so `DATABASE_URL` must be available at build time.
 
-The CLI talks to `https://prxmpt.xyz` unless told otherwise. Point it at your deployment with `npx prxmpt --server https://<your-domain>` (or `PRXMPT_SERVER`); it remembers the server after you sign in. The app's own traces go through `@vercel/otel`; to export them, add a Vercel OpenTelemetry integration or set the standard `OTEL_EXPORTER_OTLP_*` variables.
+The CLI talks to `https://prxmpt.xyz` unless told otherwise. Point it at your deployment with `npx @prxmpt/cli --server https://<your-domain>` (or `PRXMPT_SERVER`); it remembers the server after you sign in. The app's own traces go through `@vercel/otel`; to export them, add a Vercel OpenTelemetry integration or set the standard `OTEL_EXPORTER_OTLP_*` variables.
 
 ## Development
 

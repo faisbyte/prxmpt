@@ -8,7 +8,7 @@ test("setup leads with the one-line command for this server", async ({
   await signIn(page, { handle: uniqueHandle("cmd") });
   await page.goto("/settings");
   await expect(page.getByTestId("cli-command")).toContainText(
-    "npx prxmpt --server http://localhost:3100",
+    "npx @prxmpt/cli --server http://localhost:3100",
   );
   await expect(page.getByTestId("setup-snippet")).toBeHidden();
 });

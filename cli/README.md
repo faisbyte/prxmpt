@@ -3,10 +3,10 @@
 Connects Claude Code and Codex to your [prxmpt](https://prxmpt.xyz) profile and uploads daily counts from your local history.
 
 ```sh
-npx prxmpt
+npx @prxmpt/cli
 ```
 
-With no command it signs you in, connects both tools, then uploads your history. Each step is also its own command.
+With no command it signs you in, connects both tools, then uploads your history. Each step is also its own command, for example `npx @prxmpt/cli status`. Installed globally (`npm install -g @prxmpt/cli`), the command is `prxmpt`.
 
 | Command             | What it does                                                                                          |
 | ------------------- | ----------------------------------------------------------------------------------------------------- |

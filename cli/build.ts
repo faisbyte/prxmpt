@@ -1,5 +1,5 @@
 // Bundles the CLI into one dependency-free file, cli/dist/prxmpt.mjs, so
-// `npx prxmpt` installs nothing else. Left unminified so anyone can read
+// `npx @prxmpt/cli` installs nothing else. Left unminified so anyone can read
 // exactly what it does before running it.
 
 import { chmodSync } from "node:fs";

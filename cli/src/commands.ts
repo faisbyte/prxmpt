@@ -14,6 +14,7 @@ import type { BackfillBody } from "../../src/lib/cli-api";
 import {
   BACKFILL_SOURCES,
   DEFAULT_SERVER,
+  NPX_COMMAND,
   SOURCE_LABELS as TOOLS,
   type BackfillSource as Tool,
 } from "../../src/lib/cli-constants";
@@ -611,7 +612,7 @@ function ago(from: Date, to: Date) {
 export async function status(ctx: Context, options: Options): Promise<number> {
   const s = await session(ctx, options);
   if (!s.token) {
-    ctx.print(`Not signed in to ${s.server}. Run npx prxmpt to set up.`);
+    ctx.print(`Not signed in to ${s.server}. Run ${NPX_COMMAND} to set up.`);
     return 0;
   }
   const me = await api(ctx, s.server, s.token).status();
@@ -657,7 +658,7 @@ export async function status(ctx: Context, options: Options): Promise<number> {
 
 // the guided flow ---------------------------------------------------------
 
-/** `npx prxmpt`: sign in if needed, then connect, then upload history. */
+/** `npx @prxmpt/cli`: sign in if needed, then connect, then upload history. */
 export async function setup(ctx: Context, options: Options): Promise<number> {
   const s = await session(ctx, options);
   ctx.print(
