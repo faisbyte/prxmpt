@@ -2,6 +2,7 @@
   "name": "prxmpt",
   "version": "0.1.0",
   "description": "Connect Claude Code and Codex to prxmpt, and upload daily counts from local history",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "prxmpt": "dist/prxmpt.mjs"

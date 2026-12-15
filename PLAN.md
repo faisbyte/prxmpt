@@ -4,13 +4,11 @@ prxmpt is a public profile with a year-long Track of how much someone uses AI ch
 
 ## Decisions
 
-The product was called AI-usage until 2026-12-14. Tokens issued before the rename start with `aiu_`.
-
 | Area          | Choice                                                                | Why                                                                                                                          |
 | ------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Framework     | Next.js App Router, TypeScript strict, tRPC, Tailwind                 | T3 stack, as asked                                                                                                           |
+| Framework     | Next.js App Router, TypeScript strict, tRPC, Tailwind                 | One typed codebase: tRPC shares types between server and client                                                              |
 | ORM           | Drizzle                                                               | Plain SQL shapes; `INSERT ... ON CONFLICT` upserts are first-class, which ingest leans on                                    |
-| DB            | PostgreSQL 16 (Docker locally, Neon or any hosted Postgres on Vercel) |                                                                                                                              |
+| DB            | PostgreSQL 17 (Docker locally, Neon or any hosted Postgres on Vercel) |                                                                                                                              |
 | Auth          | Auth.js v5, GitHub provider, database sessions                        | Database sessions let Playwright sign in by inserting a session row, so there is no test-only login route in production code |
 | Tests         | Vitest (unit + integration against Docker Postgres), Playwright (e2e) | No mocked DB for ingest or scoring                                                                                           |
 | Ingest format | OTLP/HTTP `http/json`                                                 | Protobuf is the Claude Code default, so the setup snippet sets `http/json`. Protobuf returns 415 with a hint.                |
@@ -100,8 +98,8 @@ Levels 1–4 use percentile rank within the user's active days of the last 365: 
 
 Each milestone is one branch, built test-first, merged with a squash once tests, typecheck, lint and a production build pass.
 
-1. **chore/plan**: this file and the Claude Code attribution setting.
-2. **chore/scaffold**: T3 app (Next.js, tRPC, Drizzle, Auth.js GitHub, Tailwind), Docker Compose Postgres, Vitest and Playwright wired up, a `verify` script, CI that only runs checks, CLAUDE.md.
+1. **chore/plan**: this file.
+2. **chore/scaffold**: T3 app (Next.js, tRPC, Drizzle, Auth.js GitHub, Tailwind), Docker Compose Postgres, Vitest and Playwright wired up, a `verify` script, CI that only runs checks, contributor docs.
 3. **feat/scoring**: scoring config module; pure functions for points, score, level cutoffs, streaks.
 4. **feat/schema**: Drizzle schema for users, sources, api_tokens, daily_activity, daily_scores, user_stats, ingest_keys. Recompute job against real Postgres.
 5. **feat/onboarding**: handle and timezone selection after GitHub sign-in.

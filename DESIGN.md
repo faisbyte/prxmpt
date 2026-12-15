@@ -113,7 +113,7 @@ Content is left-aligned. Pages share one column with a 1120 px maximum width. Se
 
 **Copy.** Plain, sentence case and specific. There are no exclamation marks, no caps eyebrows and no middle-dot meta strings. The two series are called "you" and "agents" everywhere, and "Self-reported" appears on every public surface.
 
-## Review against the brief
+## Principles
 
 - Not a recoloured grid: there are no squares, no weekday rows and no green.
 - Avoided defaults: no cream and serif, no near-black with an acid accent, no newspaper rules, no identical card grid, no caps labels and no arrow-suffixed links. The data hues come from the audio world (signal blue, VU-meter amber), not from a trend.
@@ -121,6 +121,6 @@ Content is left-aligned. Pages share one column with a 1120 px maximum width. Se
 
 ## Open questions
 
-- **Time of day.** Showing it needs hour buckets in `daily_activity`, which is an ingest and storage change. The brief rules out changing ingest, so it is left out. A per-day 24-slot count array would be enough, and it would still be count-only.
+- **Time of day.** Showing it needs hour buckets in `daily_activity`, which is an ingest and storage change, so it was left out of the redesign. A per-day 24-slot count array would be enough, and it would still be count-only.
 - **Theme toggle.** Pages follow the system theme. A manual toggle would need a stored preference and a script that runs before the page paints.
-- **Badge binning.** The badge bins to weeks so it stays legible when GitHub scales it down. Daily bars are possible if you prefer them.
+- **Badge binning.** The badge bins to weeks so it stays legible when GitHub scales it down. Daily bars would also work.

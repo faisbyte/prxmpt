@@ -11,9 +11,7 @@ const OLD_IDENTIFIERS = /ai[-_]?usage|aiu_/i;
 const OLD_TITLE = /AI Usage/;
 
 /** Intentional mentions, as `path:line`. */
-const ALLOWED = new Set([
-  "PLAN.md:The product was called AI-usage until 2026-12-14. Tokens issued before the rename start with `aiu_`.",
-]);
+const ALLOWED = new Set<string>([]);
 
 test("the old product name appears nowhere outside the allowlist", () => {
   // -I skips binary files; --untracked also checks files not yet added.
