@@ -40,6 +40,7 @@ Next.js 16 App Router, TypeScript 6 strict, tRPC 11, Drizzle ORM with the `postg
 - `src/server/telemetry.ts`: `inSpan` and `errorSummary` for the app's own tracing.
 - `src/app/[handle]/`: public profile, its table view (`day-table.tsx`), model list and share image (`opengraph-image.tsx`).
 - `src/app/_components/track-view.tsx`: the interactive Track (a slider over the year with a readout and legend). The landing page shows it with demo data. `share-card.tsx` is the Open Graph card; its Archivo fonts are in `assets/fonts`.
+- `src/app/icon.svg`: the favicon, the header's Track mark on a dark tile. `favicon.ico` and `apple-icon.png` next to it are rendered from it with `pnpm icons`.
 - `src/app/badge/[handle]/route.ts` and `src/lib/badge.ts`: the README badge. Colours are hard-coded in `badge.ts` (light, and `?theme=dark`) because the SVG is rendered on its own as an image.
 - `src/server/profile.ts`: `getProfile`, shared by the profile page (through tRPC) and the badge.
 - `src/lib/track.ts`: pure mapping from days to the Track (scales, layout, streak runs, text summaries). `track-svg.ts` turns a layout into SVG paths, shared by the profile, the badge and the share image.

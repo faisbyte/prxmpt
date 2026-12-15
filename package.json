@@ -16,6 +16,7 @@
     "test:cli": "vitest run --project cli",
     "cli:build": "tsx cli/build.ts",
     "cli": "tsx cli/src/bin.ts",
+    "icons": "node scripts/render-icons.mjs",
     "test:e2e": "playwright test",
     "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build",
     "db:up": "docker compose up -d --wait",
