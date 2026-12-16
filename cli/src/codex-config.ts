@@ -15,7 +15,14 @@ export type CodexPlan =
   | { kind: "invalid"; reason: string }
   | { kind: "conflict"; found: string[] }
   | { kind: "unchanged"; warnings: string[] }
-  | { kind: "change"; text: string; record: CodexRecord; warnings: string[] };
+  | {
+      kind: "change";
+      text: string;
+      record: CodexRecord;
+      warnings: string[];
+      /** It already sends here with this token; only details would change. */
+      connected: boolean;
+    };
 
 const START =
   "# prxmpt:start (added by prxmpt connect; prxmpt disconnect removes it)";
@@ -40,6 +47,15 @@ export function codexEndpoint(origin: string) {
 function exporterLine({ origin, token }: { origin: string; token: string }) {
   return `exporter = { otlp-http = { endpoint = ${str(codexEndpoint(origin))}, protocol = "json", headers = { authorization = ${str(`Bearer ${token}`)} } } }`;
 }
+
+/**
+ * Less for Codex to send: no command output, and no event for every streamed
+ * chunk. It has no setting to leave out tool arguments.
+ */
+const LESS_DETAIL: Record<string, string> = {
+  tool_result: "tool_result = { max_bytes = 0 }",
+  log_sse_deltas: "log_sse_deltas = false",
+};
 
 function block(lines: string[]) {
   return `${[START, ...lines, END].join("\n")}\n`;
@@ -114,21 +130,40 @@ export function planCodex(
   }
 
   const line = exporterLine(target);
+  const ourExporter = JSON.stringify(parse(line).exporter);
+  const connected = isOurs && JSON.stringify(exporter) === ourExporter;
   const warnings = warningsFor(otel);
   const record: CodexRecord = {};
   let next: string;
   const existing = markers(source);
 
+  const header =
+    existing !== null &&
+    /^\[otel\]$/m.test(source.slice(existing.start, existing.end));
+
+  // Settings the user chose themselves, outside prxmpt's block, are theirs.
+  const own = existing
+    ? parse(
+        source.slice(0, existing.start) +
+          (header ? "[otel]\n" : "") +
+          source.slice(existing.end),
+      ).otel
+    : doc.otel;
+  const lines = [
+    line,
+    ...Object.entries(LESS_DETAIL)
+      .filter(([key]) => !isObject(own) || own[key] === undefined)
+      .map(([, setting]) => setting),
+  ];
+
   if (existing) {
-    const inner = source.slice(existing.start, existing.end);
-    const hasHeader = /^\[otel\]$/m.test(inner);
     next =
       source.slice(0, existing.start) +
-      block(hasHeader ? ["[otel]", line] : [line]) +
+      block(header ? ["[otel]", ...lines] : lines) +
       source.slice(existing.end);
   } else if (doc.otel === undefined) {
     record.spacer = source === "" ? "" : source.endsWith("\n") ? "\n" : "\n\n";
-    next = source + record.spacer + block(["[otel]", line]);
+    next = source + record.spacer + block(["[otel]", ...lines]);
   } else {
     const table = otelTable(source);
     if (!table) {
@@ -153,12 +188,12 @@ export function planCodex(
       record.replaced = current[0];
       next =
         source.slice(0, at) +
-        block([line]) +
+        block(lines) +
         source.slice(source[lineEnd] === "\n" ? lineEnd + 1 : lineEnd);
     } else {
       next =
         source.slice(0, table.bodyStart) +
-        block([line]) +
+        block(lines) +
         source.slice(table.bodyStart);
     }
   }
@@ -168,11 +203,7 @@ export function planCodex(
   // Never hand back a file Codex can't read, or one that doesn't do the job.
   try {
     const check = parse(next).otel;
-    if (
-      !isObject(check) ||
-      JSON.stringify(check.exporter) !==
-        JSON.stringify(parse(`${line}\n`).exporter)
-    )
+    if (!isObject(check) || JSON.stringify(check.exporter) !== ourExporter)
       throw new Error("merge");
   } catch {
     return {
@@ -181,7 +212,7 @@ export function planCodex(
         "prxmpt couldn't merge into it safely, so add the exporter by hand",
     };
   }
-  return { kind: "change", text: next, record, warnings };
+  return { kind: "change", text: next, record, warnings, connected };
 }
 
 /** Takes prxmpt's block back out, restoring any line it replaced. */

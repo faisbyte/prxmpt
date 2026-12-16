@@ -1,6 +1,6 @@
 {
   "name": "@prxmpt/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Connect Claude Code and Codex to prxmpt, and upload daily counts from local history",
   "license": "MIT",
   "homepage": "https://prxmpt.xyz",

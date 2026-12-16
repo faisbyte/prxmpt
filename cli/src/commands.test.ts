@@ -253,7 +253,7 @@ describe("connect", () => {
   test("needs a login first", async () => {
     const { code, output } = await harness().cli("connect");
     expect(code).toBe(1);
-    expect(output).toContain("prxmpt login");
+    expect(output).toContain("Run npx @prxmpt/cli login first.");
   });
 
   test("writes both configs after showing the changes, with the token hidden", async () => {
@@ -269,6 +269,25 @@ describe("connect", () => {
       env: { OTEL_EXPORTER_OTLP_HEADERS: `Authorization=Bearer ${TOKEN}` },
     });
     expect(read(codexConfig())).toContain(`Bearer ${TOKEN}`);
+  });
+
+  test("says what leaves the computer besides counts", async () => {
+    const both = harness({ answers: ["n"], programs: ["claude", "codex"] });
+    await signedIn(both);
+    const { output } = await both.cli("connect");
+    expect(output).toContain("such as your account email");
+    expect(output).toContain(
+      "Codex also sends the arguments of each tool call, such as commands",
+    );
+    expect(output).not.toContain("only counts are sent");
+  });
+
+  test("leaves Codex out of that when only Claude Code is connected", async () => {
+    const h = harness({ answers: ["n"], programs: ["claude"] });
+    await signedIn(h);
+    const { output } = await h.cli("connect");
+    expect(output).toContain("such as your account email");
+    expect(output).not.toContain("Codex also sends");
   });
 
   test("backs up existing files before changing them", async () => {
@@ -539,6 +558,47 @@ describe("status", () => {
     expect(output).toContain(
       "12 prompts, 95.5 agent minutes, 3 sessions, 140 tool calls",
     );
+  });
+});
+
+test("every command a message suggests works without installing prxmpt", () => {
+  for (const file of ["commands.ts", "api.ts"]) {
+    const source = read(join(import.meta.dirname, file));
+    expect(source).not.toMatch(/[Rr]un prxmpt /);
+  }
+});
+
+describe("status for a Codex config from prxmpt 0.1.0", () => {
+  const setUp = async () => {
+    put(codexConfig(), CODEX_BEFORE);
+    const h = harness();
+    await signedIn(h);
+    await h.cli("connect", "--yes");
+    put(
+      codexConfig(),
+      read(codexConfig()).replace(/^(tool_result|log_sse_deltas) = .*\n/gm, ""),
+    );
+    h.out.length = 0;
+    return h;
+  };
+
+  test("it's connected, with a hint to connect again", async () => {
+    const h = await setUp();
+    const { output } = await h.cli("status");
+    expect(output).toContain("Codex: connected");
+    expect(output).not.toContain("config changed");
+    expect(output).toContain(
+      "Run npx @prxmpt/cli connect to stop Codex sending command output.",
+    );
+  });
+
+  test("after connecting again the hint is gone, and disconnect restores the file", async () => {
+    const h = await setUp();
+    await h.cli("connect", "--yes");
+    h.out.length = 0;
+    expect((await h.cli("status")).output).not.toContain("command output");
+    await h.cli("disconnect", "--yes");
+    expect(read(codexConfig())).toBe(CODEX_BEFORE);
   });
 });
 

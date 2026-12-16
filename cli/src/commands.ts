@@ -109,7 +109,7 @@ function requireToken(
   s: Session,
 ): s is Session & { token: string } {
   if (s.token) return true;
-  ctx.print(`Not signed in to ${s.server}. Run prxmpt login first.`);
+  ctx.print(`Not signed in to ${s.server}. Run ${NPX_COMMAND} login first.`);
   return false;
 }
 
@@ -118,8 +118,7 @@ function requireToken(
 /** What a prxmpt token looks like. Anything else is refused before it is stored. */
 const TOKEN_FORMAT = /^[\w-]{1,256}$/;
 
-const EXPIRED =
-  "The code expired before it was approved. Run prxmpt login to get a new one.";
+const EXPIRED = `The code expired before it was approved. Run ${NPX_COMMAND} login to get a new one.`;
 const LOGIN_ERRORS: Record<string, string> = {
   access_denied: "The request was denied in the browser. Nothing was saved.",
   expired_token: EXPIRED,
@@ -170,7 +169,7 @@ export async function login(ctx: Context, options: Options): Promise<number> {
         e instanceof ApiError && !code
           ? e.message
           : (LOGIN_ERRORS[code ?? ""] ??
-              "That code can't be used again. Run prxmpt login to get a new one."),
+              `That code can't be used again. Run ${NPX_COMMAND} login to get a new one.`),
       );
       return 1;
     }
@@ -284,7 +283,7 @@ async function resolveConflict(
   if (options.replace) return true;
   if (options.yes || !ctx.interactive) {
     ctx.print(
-      `Skipped ${TOOLS[tool]}. Run prxmpt connect --replace to replace it.`,
+      `Skipped ${TOOLS[tool]}. Run ${NPX_COMMAND} connect --replace to replace it.`,
     );
     return false;
   }
@@ -380,7 +379,13 @@ export async function connect(ctx: Context, options: Options): Promise<number> {
     }
     for (const warning of step.plan.warnings) ctx.print(`  ${warning}`);
   }
-  ctx.print("Prompt text and tool details stay off: only counts are sent.");
+  ctx.print(
+    "prxmpt keeps daily counts only, and never turns on prompt logging. Other details the exporters send, such as your account email, are dropped on arrival.",
+  );
+  if (steps.some((step) => step.tool === "codex"))
+    ctx.print(
+      "Codex also sends the arguments of each tool call, such as commands, and has no setting to stop that. Those are dropped on arrival too.",
+    );
   ctx.print();
   if (
     !(await confirm(
@@ -628,17 +633,16 @@ export async function status(ctx: Context, options: Options): Promise<number> {
   for (const tool of ["claude_code", "codex"] as const) {
     const c = s.state[tool];
     const text = c ? await readText(c.file) : null;
-    const live =
-      c &&
-      (tool === "claude_code"
-        ? planClaude(text, target)
-        : planCodex(text, target)
-      ).kind === "unchanged";
+    const plan =
+      c && (tool === "claude_code" ? planClaude : planCodex)(text, target);
+    const outdated =
+      plan?.kind === "change" && "connected" in plan && plan.connected;
+    const live = plan?.kind === "unchanged" || outdated;
     const source = me.sources.find((src) => src.kind === tool);
     const state = live
       ? "connected"
       : c
-        ? "connected before, but its config changed since; run prxmpt connect"
+        ? `connected before, but its config changed since; run ${NPX_COMMAND} connect`
         : "not connected";
     const last = source?.lastEventAt
       ? `, last event ${ago(new Date(source.lastEventAt), ctx.now())}`
@@ -646,6 +650,10 @@ export async function status(ctx: Context, options: Options): Promise<number> {
         ? ", no live events yet"
         : "";
     ctx.print(`${TOOLS[tool]}: ${state}${last}`);
+    if (outdated)
+      ctx.print(
+        `  Run ${NPX_COMMAND} connect to stop Codex sending command output.`,
+      );
     if (source) {
       const t = source.today;
       ctx.print(

@@ -29,6 +29,7 @@ const WHAT_IT_DOES = [
   "Signs in through your browser and keeps a token for this computer in its keychain",
   "Adds prxmpt's exporter to ~/.claude/settings.json and ~/.codex/config.toml after showing you the change, with a backup of each file",
   "Uploads daily counts from your local history. Prompt text never leaves your computer",
+  "Live activity arrives with some details prxmpt drops unsaved, such as your account email and the commands Codex runs",
   `${NPX_COMMAND} disconnect undoes all of it and revokes the token`,
 ];
 

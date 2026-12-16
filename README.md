@@ -22,9 +22,9 @@ The server keeps per-day counts only. Prompt text, responses, tool inputs, comma
 | Tool        | Live activity | History backfill |
 | ----------- | ------------- | ---------------- |
 | Claude Code | Yes           | Yes              |
-| Codex CLI   | Not yet       | Yes              |
+| Codex       | Yes           | Yes              |
 
-The receiver doesn't map Codex's live events yet. `npx @prxmpt/cli connect` already configures Codex's exporter, so live Codex activity will start counting once it does. Codex history can be backfilled today.
+Codex covers the CLI and the editor extension, which share one configuration. It doesn't report active minutes, so prxmpt estimates them from the time between a session's events, counting at most 5 minutes per gap.
 
 ## Connect your tools
 
@@ -78,10 +78,11 @@ Profiles are public by default. A private profile returns 404 for both the page 
 
 ## Privacy
 
-Per day and per source, prxmpt stores prompt counts (split at 40 characters), agent sessions, active minutes, tool calls, input and output tokens, and request counts per model name. Nothing else.
+Per day and per source, prxmpt stores prompt counts (split at 40 characters), agent sessions, active minutes, tool calls, input and output tokens, and request counts per model name. It also keeps hashes of event ids, so a resent batch counts once, and the last active time of each recent Codex session, to work out active minutes.
 
 - The receiver reads a fixed list of attributes and drops everything else before anything reaches the database.
 - History backfill runs on your computer and uploads daily counts only; the server refuses any other field.
+- The exporters send more than counts. Both tools include your account email and tool names, and Codex includes each tool call's arguments, such as commands, with no setting to leave them out. The receiver drops these in memory. To keep them on your computer, use only `npx @prxmpt/cli backfill`.
 - The app's own logs and traces never record request bodies, event attributes or error messages.
 
 Integration tests send marker strings through ingest and backfill, including their error paths, and check that they never reach the database, traces or logs.

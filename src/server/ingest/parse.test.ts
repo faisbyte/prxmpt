@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
-import { logsPayload, metricsPayload } from "../../../tests/helpers/otlp";
+import {
+  codexLogsPayload,
+  logsPayload,
+  metricsPayload,
+  type CodexEvent,
+} from "../../../tests/helpers/otlp";
 
 import { parseLogs, parseMetrics } from "./parse";
 
@@ -406,5 +411,177 @@ describe("time window", () => {
       events: [],
       rejected: 1,
     });
+  });
+});
+
+test.each(["toString", "constructor", "__proto__"])(
+  "a service named %s is not a source",
+  (service) => {
+    const { events } = parseMetrics(
+      metricsPayload(
+        [
+          {
+            name: "claude_code.session.count",
+            value: 1,
+            start: T,
+            end: T,
+          },
+        ],
+        { "service.name": service },
+      ),
+    );
+    expect(events).toEqual([]);
+  },
+);
+
+describe("parseLogs with Codex events", () => {
+  const prompt = (length: number): CodexEvent => ({
+    name: "user_prompt",
+    timestamp: T,
+    attributes: { prompt_length: String(length), prompt: "[REDACTED]" },
+  });
+  const completed = (
+    attributes: CodexEvent["attributes"] = {
+      input_token_count: "1200",
+      output_token_count: "50",
+      cached_token_count: 1000,
+    },
+  ): CodexEvent => ({
+    name: "sse_event",
+    timestamp: T,
+    attributes: { "event.kind": "response.completed", ...attributes },
+  });
+  const tool = (callId: string): CodexEvent => ({
+    name: "tool_result",
+    timestamp: T,
+    attributes: { call_id: callId, arguments: "{}", output: "x" },
+  });
+  const counts = (events: CodexEvent[]) =>
+    parseLogs(codexLogsPayload(events)).events.map((e) => e.counts);
+
+  test("splits prompts at 40 characters", () => {
+    expect(counts([prompt(39), prompt(40)])).toEqual([
+      { prompts_short: 1 },
+      { prompts_substantive: 1 },
+    ]);
+  });
+
+  test("counts tokens without cached input, and the model", () => {
+    const { events } = parseLogs(codexLogsPayload([completed()]));
+    expect(events).toMatchObject([
+      {
+        source: "codex",
+        at: new Date(T),
+        counts: { tokensIn: 200, tokensOut: 50 },
+        model: "gpt-5-codex",
+      },
+    ]);
+  });
+
+  test("a missing cached count means none was cached, and it never goes negative", () => {
+    expect(
+      counts([
+        completed({ input_token_count: "70", output_token_count: "5" }),
+        completed({
+          input_token_count: "70",
+          output_token_count: "5",
+          cached_token_count: 90,
+        }),
+      ]),
+    ).toEqual([
+      { tokensIn: 70, tokensOut: 5 },
+      { tokensIn: 0, tokensOut: 5 },
+    ]);
+  });
+
+  test("ignores the second response.completed event, which has no tokens", () => {
+    const { events, ignored, rejected } = parseLogs(
+      codexLogsPayload([completed({ duration_ms: "0" })]),
+    );
+    expect({ events, ignored, rejected }).toEqual({
+      events: [],
+      ignored: 1,
+      rejected: 0,
+    });
+  });
+
+  test("ignores other events, including conversation starts", () => {
+    const { events, ignored } = parseLogs(
+      codexLogsPayload([
+        { name: "conversation_starts", timestamp: T },
+        { name: "api_request", timestamp: T },
+        { name: "tool_decision", timestamp: T },
+      ]),
+    );
+    expect(events).toEqual([]);
+    expect(ignored).toBe(3);
+  });
+
+  test("tool calls finishing in the same millisecond stay apart, and a replay doesn't", () => {
+    const keys = (events: CodexEvent[]) =>
+      parseLogs(codexLogsPayload(events)).events.map((e) => e.key);
+    expect(new Set(keys([tool("a"), tool("b")])).size).toBe(2);
+    expect(keys([tool("a")])).toEqual(keys([tool("a")]));
+  });
+
+  test("tags events with a hashed session, the same for one conversation", () => {
+    const id = "00000000-0000-7000-8000-00000000000a";
+    const { events } = parseLogs(
+      codexLogsPayload([
+        { ...prompt(50), conversationId: id },
+        { ...tool("a"), conversationId: id },
+        { ...tool("b"), conversationId: "another" },
+      ]),
+    );
+    expect(events[0]!.session).toMatch(/^[0-9a-f]{64}$/);
+    expect(events[1]!.session).toBe(events[0]!.session);
+    expect(events[2]!.session).not.toBe(events[0]!.session);
+  });
+
+  test("rejects events with bad numbers or no conversation", () => {
+    const { events, rejected } = parseLogs(
+      codexLogsPayload([
+        prompt(-1),
+        completed({ input_token_count: "lots", output_token_count: "1" }),
+        { ...prompt(50), conversationId: null },
+      ]),
+    );
+    expect(events).toEqual([]);
+    expect(rejected).toBe(3);
+  });
+
+  test.each([
+    ["codex_cli_rs", "codex_otel"],
+    ["codex_exec", "codex_otel.log_only"],
+    ["Codex Desktop", "codex_otel.log_only"],
+    ["a-client-with-its-own-name", "codex_otel.log_only"],
+  ])("recognises Codex exporting as %s", (service, scope) => {
+    const { events } = parseLogs(
+      codexLogsPayload([prompt(50)], { service, scope }),
+    );
+    expect(events).toMatchObject([{ source: "codex" }]);
+  });
+
+  test("another tool can't count Codex events, nor Codex count Claude Code's", () => {
+    expect(
+      parseLogs(
+        codexLogsPayload([prompt(50)], { service: "claude-code", scope: "x" }),
+      ).events,
+    ).toEqual([]);
+    expect(
+      parseLogs(
+        logsPayload(
+          [
+            {
+              name: "api_request",
+              timestamp: T,
+              sequence: 0,
+              attributes: { input_tokens: 5 },
+            },
+          ],
+          { "service.name": "codex_cli_rs" },
+        ),
+      ).events,
+    ).toEqual([]);
   });
 });

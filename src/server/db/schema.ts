@@ -214,6 +214,24 @@ export const ingestKeys = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
 
+/**
+ * The last event of each recent session, for tools that don't report active
+ * time (Codex): the next event adds the time since this one. `key` is a SHA-256
+ * of the session id. Rows idle for SESSION_MEMORY_DAYS are deleted on ingest.
+ */
+export const ingestSessions = pgTable(
+  "ingest_sessions",
+  (d) => ({
+    sourceId: d
+      .uuid()
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
+    key: d.text().notNull(),
+    lastEventAt: d.timestamp({ withTimezone: true }).notNull(),
+  }),
+  (t) => [primaryKey({ columns: [t.sourceId, t.key] })],
+);
+
 /** Fixed one-minute request window per API token, for ingest rate limiting. */
 export const ingestRateLimits = pgTable("ingest_rate_limits", (d) => ({
   tokenId: d

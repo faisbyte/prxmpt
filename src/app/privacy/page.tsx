@@ -23,7 +23,11 @@ const STORED = [
   ],
   [
     "Replay keys",
-    "A hash of each event's session id, sequence, time and name, so a resent batch isn't counted twice. No content goes into the hash.",
+    "A hash of each event's session id, sequence or call id, time and name, so a resent batch isn't counted twice. No content goes into the hash.",
+  ],
+  [
+    "Last active times",
+    "When each tool last sent something, and when each recent Codex session was last active, next to a hash of its id. Codex doesn't report active minutes, so they're worked out from the time between events. A session's time is deleted once it has been idle for 30 days and Codex sends something new.",
   ],
   [
     "Your account",
@@ -37,7 +41,7 @@ const NEVER = [
   "Tool input and parameters",
   "Commands and file contents",
   "Error messages",
-  "Times of day: events are counted into dates in your time zone, and their timestamps are dropped",
+  "A history of when you worked: events are counted into dates in your time zone, and only the last active times listed here are kept",
 ];
 
 export default function PrivacyPage() {
@@ -94,6 +98,28 @@ export default function PrivacyPage() {
             </p>
           </section>
         </div>
+
+        <section aria-labelledby="dropped" className="mt-16 max-w-3xl">
+          <h2 id="dropped" className="text-xl font-semibold wide">
+            Sent, then dropped
+          </h2>
+          <div className="mt-6 flex flex-col gap-4 text-ink-2">
+            <p>
+              Claude Code and Codex decide what their exporters send, and it is
+              more than counts. Both include your account email and the names of
+              the tools they use. Codex also includes the arguments of each tool
+              call, such as the commands it runs, and has no setting to leave
+              them out. The prxmpt CLI turns off the command output Codex would
+              otherwise send.
+            </p>
+            <p>
+              All of that reaches the server over HTTPS and is dropped in
+              memory, before anything is saved or logged. If you would rather it
+              never left your computer, skip the live connection and run only
+              the history upload, which works out the counts on your machine.
+            </p>
+          </div>
+        </section>
 
         <section aria-labelledby="control" className="mt-16 max-w-3xl">
           <h2 id="control" className="text-xl font-semibold wide">

@@ -22,6 +22,13 @@
       "when": 1797269417685,
       "tag": "0002_spooky_pyro",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797396272924,
+      "tag": "0003_wide_iceman",
+      "breakpoints": true
     }
   ]
 }

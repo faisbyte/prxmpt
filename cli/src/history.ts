@@ -15,12 +15,10 @@ import type { BackfillSource } from "../../src/lib/cli-constants";
 import { addDays, localDateOf } from "../../src/lib/dates";
 import { MODEL_NAME } from "../../src/lib/model-name";
 import {
+  IDLE_CAP_MS,
   INGEST_MAX_AGE_DAYS,
   SUBSTANTIVE_PROMPT_MIN_LENGTH,
 } from "../../src/server/scoring/config";
-
-/** A gap longer than this between two events in a session counts as idle. */
-export const IDLE_CAP_MS = 5 * 60_000;
 
 type Activity =
   | { kind: "prompt"; length: number }

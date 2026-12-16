@@ -4,6 +4,7 @@ import type {
   StatusResponse,
 } from "../../src/lib/cli-api";
 
+import { NPX_COMMAND } from "../../src/lib/cli-constants";
 import type { Context } from "./context";
 
 export class ApiError extends Error {
@@ -47,7 +48,7 @@ export function api(ctx: Context, server: string, token?: string) {
     if (!res.ok) {
       throw new ApiError(
         res.status === 401
-          ? "The saved token no longer works. Run prxmpt login."
+          ? `The saved token no longer works. Run ${NPX_COMMAND} login.`
           : (data.message ?? `${server} answered ${res.status}.`),
         res.status,
         data.error,

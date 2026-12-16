@@ -9,8 +9,10 @@ import { POST as postMetrics } from "~/app/api/otlp/v1/metrics/route";
 import { dumpAllRows, resetDb } from "../../../tests/helpers/db";
 import { createUser } from "../../../tests/helpers/fixtures";
 import {
+  codexLogsPayload,
   logsPayload,
   metricsPayload,
+  type CodexEvent,
   type LogEvent,
 } from "../../../tests/helpers/otlp";
 import { callerFor } from "../../../tests/helpers/trpc";
@@ -20,6 +22,7 @@ import {
   dailyActivity,
   dailyScores,
   ingestRateLimits,
+  ingestSessions,
   sources,
 } from "~/server/db/schema";
 import { INGEST_REQUESTS_PER_MINUTE } from "~/server/ingest/rate-limit";
@@ -351,6 +354,124 @@ describe("real Claude Code 2.1.332 output", () => {
       models: { "claude-haiku-5-5": 1, "claude-opus-5-5": 2 },
     });
     expect(rows[0]?.agent_active_min).toBeCloseTo(3.794 / 60);
+  });
+});
+
+describe("real Codex 0.178.0 output", () => {
+  // Captured from `codex exec` against a fake model server: one prompt, one
+  // shell command, two responses. The host name and ids were replaced.
+  const body = JSON.parse(
+    readFileSync("tests/fixtures/codex-0.178.0.json", "utf8"),
+  ) as unknown;
+
+  test("one short session rolls up to the expected counts, once", async () => {
+    vi.setSystemTime(new Date("2026-12-16T09:00:00.000Z"));
+    const { user, token } = await userWithToken();
+    for (let i = 0; i < 2; i++) {
+      const res = await postLogs(request("logs", body, { token }));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({});
+    }
+
+    const rows = await activity(user.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      localDate: "2026-12-16",
+      prompts_substantive: 1,
+      prompts_short: 0,
+      agent_sessions: 1,
+      tool_calls: 1,
+      tokensIn: 400, // two responses, 1200 input each with 1000 cached
+      tokensOut: 100,
+      models: { "gpt-5-codex": 2 },
+    });
+    expect(rows[0]!.agent_active_min).toBeGreaterThan(0);
+    expect(rows[0]!.agent_active_min).toBeLessThan(0.01);
+
+    const [source] = await db.select().from(sources);
+    expect(source).toMatchObject({ kind: "codex", label: "Codex" });
+  });
+});
+
+describe("Codex sessions", () => {
+  const CONVERSATION = "00000000-0000-7000-8000-0000000000aa";
+  const tool = (timestamp: string, conversationId = CONVERSATION) =>
+    ({
+      name: "tool_result",
+      timestamp,
+      conversationId,
+      attributes: { call_id: timestamp },
+    }) satisfies CodexEvent;
+  const send = async (token: string, ...events: CodexEvent[]) => {
+    const res = await postLogs(
+      request("logs", codexLogsPayload(events), { token }),
+    );
+    expect(res.status).toBe(200);
+  };
+
+  test("active time carries on across batches, and a replay adds none", async () => {
+    const { user, token } = await userWithToken();
+    await send(token, tool("2026-03-10T09:00:00.000Z"));
+    await send(token, tool("2026-03-10T09:03:00.000Z"));
+    await send(token, tool("2026-03-10T09:03:00.000Z"));
+    await send(token, tool("2026-03-10T10:00:00.000Z"));
+    expect(await activity(user.id)).toMatchObject([
+      { agent_sessions: 1, agent_active_min: 8, tool_calls: 3 },
+    ]);
+  });
+
+  test("batches arriving at once count the session and its time once", async () => {
+    const { user, token } = await userWithToken();
+    await Promise.all(
+      [0, 1, 2, 3, 4].map((m) =>
+        send(token, tool(`2026-03-10T09:0${m}:00.000Z`)),
+      ),
+    );
+    const [row] = await activity(user.id);
+    expect(row).toMatchObject({ agent_sessions: 1, tool_calls: 5 });
+    expect(row!.agent_active_min).toBeLessThanOrEqual(4);
+  });
+
+  test("a session running past midnight counts on its first day, its time on each", async () => {
+    const { user, token } = await userWithToken("Asia/Kolkata");
+    await send(
+      token,
+      tool("2026-03-09T18:28:00.000Z"), // 23:58 in Kolkata
+      tool("2026-03-09T18:32:00.000Z"), // 00:02 the next day
+    );
+    const rows = await activity(user.id);
+    expect(
+      rows
+        .map((r) => [r.localDate, r.agent_sessions, r.agent_active_min])
+        .sort(),
+    ).toEqual([
+      ["2026-03-09", 1, 0],
+      ["2026-03-10", 0, 4],
+    ]);
+  });
+
+  test("two people's sessions with the same id stay apart", async () => {
+    const a = await userWithToken();
+    const b = await userWithToken();
+    await send(a.token, tool("2026-03-10T09:00:00.000Z"));
+    await send(b.token, tool("2026-03-10T09:04:00.000Z"));
+    expect(await activity(b.user.id)).toMatchObject([
+      { agent_sessions: 1, agent_active_min: 0 },
+    ]);
+  });
+
+  test("the session id is stored hashed, and forgotten after 30 idle days", async () => {
+    const { token } = await userWithToken();
+    vi.setSystemTime(new Date("2026-02-01T00:00:00.000Z"));
+    await send(token, tool("2026-01-31T09:00:00.000Z"));
+    expect(await dumpAllRows()).not.toContain(CONVERSATION);
+    const [old] = await db.select().from(ingestSessions);
+
+    vi.setSystemTime(new Date("2026-03-11T00:00:00.000Z"));
+    await send(token, tool("2026-03-10T09:00:00.000Z", "another"));
+    const left = await db.select().from(ingestSessions);
+    expect(left).toHaveLength(1);
+    expect(left[0]!.key).not.toBe(old!.key);
   });
 });
 

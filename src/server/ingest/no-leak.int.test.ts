@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { POST as postLogs } from "~/app/api/otlp/v1/logs/route";
 import { dumpAllRows, resetDb } from "../../../tests/helpers/db";
 import { createUser } from "../../../tests/helpers/fixtures";
-import { logsPayload } from "../../../tests/helpers/otlp";
+import { codexLogsPayload, logsPayload } from "../../../tests/helpers/otlp";
 import { setUpLeakCapture } from "../../../tests/helpers/leaks";
 import { callerFor } from "../../../tests/helpers/trpc";
 
@@ -93,6 +93,45 @@ test("a normal batch leaks nothing into the DB, spans or logs", async () => {
   const res = await post(leakyPayload(), await token());
   expect(res.status).toBe(200);
   expect(await dumpAllRows()).not.toContain(MARK);
+  expectNoLeak();
+});
+
+test("a Codex batch leaks nothing, though it carries arguments, output and an email", async () => {
+  const account = { "user.email": `${MARK}@example.com` };
+  const body = codexLogsPayload([
+    {
+      name: "user_prompt",
+      timestamp: T,
+      attributes: { ...account, prompt_length: "80", prompt: MARK },
+    },
+    {
+      name: "tool_result",
+      timestamp: T,
+      attributes: {
+        ...account,
+        call_id: "call_1",
+        arguments: `{"cmd":"cat ${MARK}.env"}`,
+        output: MARK,
+        agent_name: MARK,
+        mcp_server: MARK,
+      },
+    },
+    {
+      name: "sse_event",
+      timestamp: T,
+      attributes: {
+        "event.kind": "response.completed",
+        input_token_count: "10",
+        output_token_count: "1",
+        "error.message": MARK,
+      },
+    },
+  ]);
+  const res = await post(JSON.stringify(body), await token());
+  expect(res.status).toBe(200);
+  const rows = await dumpAllRows();
+  expect(rows).toContain("gpt-5-codex"); // the batch was counted
+  expect(rows).not.toContain(MARK);
   expectNoLeak();
 });
 

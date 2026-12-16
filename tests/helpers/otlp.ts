@@ -69,6 +69,63 @@ export function logsPayload(
   };
 }
 
+export type CodexEvent = {
+  name: string;
+  timestamp: string;
+  conversationId?: string | null;
+  attributes?: Record<string, string | number | boolean>;
+};
+
+/** Shaped like Codex 0.178.0: no record time, most numbers sent as strings. */
+export function codexLogsPayload(
+  events: CodexEvent[],
+  {
+    service = "codex-app-server",
+    scope = "codex_otel.log_only",
+  }: { service?: string; scope?: string } = {},
+) {
+  return {
+    resourceLogs: [
+      {
+        resource: {
+          attributes: attrs({
+            "service.name": service,
+            "service.version": "0.178.0",
+            "host.name": "dev-machine.local",
+          }),
+        },
+        scopeLogs: [
+          {
+            scope: { name: scope, version: "" },
+            logRecords: events.map((e) => ({
+              timeUnixNano: "0",
+              observedTimeUnixNano: String(
+                BigInt(Date.parse(e.timestamp)) * 1_000_000n,
+              ),
+              body: null,
+              eventName: "event otel/src/events/session_telemetry.rs:1",
+              attributes: attrs({
+                "event.name": `codex.${e.name}`,
+                "event.timestamp": e.timestamp,
+                ...(e.conversationId === null
+                  ? {}
+                  : {
+                      "conversation.id":
+                        e.conversationId ??
+                        "00000000-0000-7000-8000-000000000002",
+                    }),
+                originator: "codex_vscode",
+                model: "gpt-5-codex",
+                ...e.attributes,
+              }),
+            })),
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export type MetricPoint = {
   name: string;
   value: number;

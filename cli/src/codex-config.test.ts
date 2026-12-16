@@ -15,6 +15,20 @@ const OUR_EXPORTER = {
   },
 };
 
+/** Everything prxmpt sets: the exporter, and less detail for it to send. */
+const OURS = {
+  exporter: OUR_EXPORTER,
+  tool_result: { max_bytes: 0 },
+  log_sse_deltas: false,
+};
+
+/** What prxmpt 0.1.0 wrote: the exporter alone. */
+const FROM_0_1_0 = `# prxmpt:start (added by prxmpt connect; prxmpt disconnect removes it)
+[otel]
+exporter = { otlp-http = { endpoint = "${ORIGIN}/api/otlp/v1/logs", protocol = "json", headers = { authorization = "Bearer ${TOKEN}" } } }
+# prxmpt:end
+`;
+
 function change(plan: CodexPlan) {
   if (plan.kind !== "change")
     throw new Error(`expected a change, got ${plan.kind}`);
@@ -34,7 +48,7 @@ trust_level = "trusted"
 describe("planCodex", () => {
   test("a missing file gets an [otel] table with the prxmpt log exporter", () => {
     const plan = change(planCodex(null, ours));
-    expect(otelOf(plan.text)).toEqual({ exporter: OUR_EXPORTER });
+    expect(otelOf(plan.text)).toEqual(OURS);
   });
 
   test("an existing file is kept byte for byte, with the table added at the end", () => {
@@ -45,7 +59,7 @@ describe("planCodex", () => {
     expect(doc.projects).toEqual({
       "/Users/ana/code": { trust_level: "trusted" },
     });
-    expect(doc.otel).toEqual({ exporter: OUR_EXPORTER });
+    expect(doc.otel).toEqual(OURS);
   });
 
   test("an [otel] table without an exporter gets one, and keeps its other keys", () => {
@@ -53,7 +67,7 @@ describe("planCodex", () => {
     const plan = change(planCodex(text, ours));
     expect(otelOf(plan.text)).toEqual({
       environment: "prod",
-      exporter: OUR_EXPORTER,
+      ...OURS,
     });
     expect(parse(plan.text).tui).toEqual({ notifications: true });
   });
@@ -63,7 +77,7 @@ describe("planCodex", () => {
     const plan = change(planCodex(text, ours));
     expect(otelOf(plan.text)).toEqual({
       environment: "prod",
-      exporter: OUR_EXPORTER,
+      ...OURS,
     });
     expect(plan.record.replaced).toBe('exporter = "none" # off for now');
   });
@@ -89,6 +103,53 @@ describe("planCodex", () => {
         headers: { authorization: "Bearer prxmpt_new" },
       },
     });
+  });
+
+  test.each([
+    ["tool_result = { max_bytes = 100 }", "tool_result", { max_bytes: 100 }],
+    ["log_sse_deltas = true", "log_sse_deltas", true],
+  ])(
+    "the user's own %s is kept, now and on the next run",
+    (line, key, value) => {
+      const first = change(planCodex(`[otel]\n${line}\n`, ours));
+      expect(otelOf(first.text)).toEqual({ ...OURS, [key]: value });
+      expect(planCodex(first.text, ours).kind).toBe("unchanged");
+    },
+  );
+
+  test("settings added right after prxmpt's block are the user's own", () => {
+    const text = `${FROM_0_1_0}environment = "prod"\nlog_sse_deltas = true\n`;
+    const plan = change(planCodex(text, ours));
+    expect(otelOf(plan.text)).toEqual({
+      ...OURS,
+      environment: "prod",
+      log_sse_deltas: true,
+    });
+  });
+
+  test("a tool_result table of the user's own is kept too", () => {
+    const text = `[otel.tool_result]\nmax_bytes = 100\n`;
+    const plan = planCodex(text, ours);
+    // No [otel] header to add to, so it's left for the user rather than broken.
+    expect(plan.kind).toBe("invalid");
+  });
+
+  test("a config from prxmpt 0.1.0 is brought up to date, and still counts as connected", () => {
+    const before = `${EXISTING}\n${FROM_0_1_0}`;
+    const plan = change(planCodex(before, ours));
+    expect(plan.connected).toBe(true);
+    expect(otelOf(plan.text)).toEqual(OURS);
+    expect(plan.text.startsWith(EXISTING)).toBe(true);
+    expect(undoCodex(plan.text, { spacer: "\n" }, { existed: true }).text).toBe(
+      EXISTING,
+    );
+  });
+
+  test("a config with another token doesn't count as connected", () => {
+    const plan = change(
+      planCodex(FROM_0_1_0, { origin: ORIGIN, token: "prxmpt_new" }),
+    );
+    expect(plan.connected).toBe(false);
   });
 
   test("another collector is a conflict, and its headers stay hidden", () => {

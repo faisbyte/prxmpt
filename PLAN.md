@@ -15,15 +15,16 @@ prxmpt is a public profile with a year-long Track of how much someone uses AI ch
 
 ### Privacy
 
-The OTLP parser reads a fixed allowlist of attributes (event name, timestamp, sequence, session id, `prompt_length`, token counts, model name, metric values). Everything else, including `prompt`, `prompt_text`, `response`, `tool_input`, `tool_parameters` and `error`, is dropped before anything touches the database. An integration test posts a payload full of marker strings and then scans every row of every table for them.
+The OTLP parser reads a fixed allowlist of attributes (event name and kind, timestamp, sequence, session, conversation and call ids, `prompt_length`, token counts, model name, metric values). Everything else, including `prompt`, `prompt_text`, `response`, `tool_input`, `tool_parameters`, `error`, and Codex's `arguments` and `output`, is dropped before anything touches the database. An integration test posts a payload full of marker strings and then scans every row of every table for them.
 
-What is stored per user: daily counts per source, a model-name tally per day, daily scores, and a dedupe table of SHA-256 event keys. The keys are hashes of (session id, sequence, timestamp, event name), with no content.
+What is stored per user: daily counts per source, a model-name tally per day, daily scores, and a dedupe table of SHA-256 event keys. The keys are hashes of (session id, sequence or call id, timestamp, event name), with no content. For Codex, `ingest_sessions` also keeps the last event time of each session, under a hash of its id, until it has been idle for 30 days.
 
 ### Idempotency
 
 Each log record and metric data point gets an event key:
 
 - Logs: `session.id`, `event.sequence`, `event.timestamp`, `event.name`. The docs say sequence resets per process, so it is never used alone.
+- Codex logs: `conversation.id`, `call_id`, `event.timestamp`, `event.name`. Codex has no sequence number; the call id keeps apart tool calls that finish in the same millisecond.
 - Metrics (delta temporality): metric name, sorted data point attributes, `startTimeUnixNano`, `timeUnixNano`.
 
 Ingest inserts keys with `ON CONFLICT DO NOTHING` and only counts the rows that were actually inserted, in the same transaction as the daily counter upsert. A replayed batch changes nothing.
@@ -61,6 +62,25 @@ Cumulative metrics are ignored in v1. The setup snippet sets delta (the Claude C
 
 Caps (480 active minutes, 500 tool calls) are applied when scoring, so raw counts stay accurate. They apply to the day's total across sources, so two agents running side by side can't double the active-time credit.
 
+### Signals from Codex telemetry
+
+Checked against Codex 0.178.0: its source, and the recorded output in `tests/fixtures/codex-0.178.0.json`. Only logs are read. Codex exports under the name of whatever started it (`codex_cli_rs`, `codex_exec`, `codex-app-server`, an SDK client's own), so it is recognised by its instrumentation scope, `codex_otel`.
+
+| Signal                              | Source                                                                                                                                    |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| prompts_substantive / prompts_short | `codex.user_prompt`, `prompt_length` >= 40 or < 40                                                                                        |
+| tool_calls                          | `codex.tool_result`                                                                                                                       |
+| tokens_in / tokens_out              | `codex.sse_event` of kind `response.completed` with token counts; input minus cached input                                                |
+| models                              | the same event's `model`                                                                                                                  |
+| agent_sessions                      | a conversation's first counted event. `codex.conversation_starts` is not used: it also fires for unused threads and again on every resume |
+| agent_active_min                    | gaps between a conversation's counted events, each capped at 5 minutes                                                                    |
+
+`response.completed` is logged twice per response, and only the event with `input_token_count` counts.
+
+Codex has no active-time signal in its logs, so `session-time.ts` uses the rule backfill uses, which keeps live and backfilled days comparable. `ingest_sessions` holds each conversation's last event time, so the clock carries on across batches. Batches for one source are serialised by the lock its `sources` upsert takes. A conversation picked up after 30 idle days counts as a new session.
+
+A conversation that was backfilled and then carries on live counts once more as a session on the first live day.
+
 ### The CLI and the device flow
 
 `npx @prxmpt/cli` (the `cli/` package, published to npm as `@prxmpt/cli` because npm refuses the bare name `prxmpt` as too close to `prompt`) runs login, connect and backfill in one go. Each step is also its own command, next to `status` and `disconnect`.
@@ -69,7 +89,7 @@ Login follows the OAuth device authorization grant (RFC 8628). `POST /api/cli/de
 
 The CLI stores the token in the macOS keychain or the Secret Service (`secret-tool`) on Linux, passing it on stdin so it never appears in a process list, and otherwise in `~/.prxmpt/token` with mode 0600. It never prints it.
 
-`connect` merges the OTel exporter settings into `~/.claude/settings.json` (the `env` block) and `~/.codex/config.toml` (`[otel] exporter`, between `# prxmpt:start` and `# prxmpt:end` markers). It shows the change and asks first (`--yes` skips the question), backs each file up to `~/.prxmpt/backups/`, and records what it wrote in `~/.prxmpt/config.json`. An endpoint, headers or exporter that point somewhere else are left alone: the CLI explains the conflict and asks, and `--replace` takes them over. Managed settings that fix the destination skip the tool. Prompt logging (`OTEL_LOG_USER_PROMPTS`, Codex `log_user_prompt`) is never turned on. `disconnect` restores the backup byte for byte when the file is exactly as prxmpt left it, and otherwise undoes only prxmpt's own keys or marked block.
+`connect` merges the OTel exporter settings into `~/.claude/settings.json` (the `env` block) and `~/.codex/config.toml` (`[otel]` `exporter`, `tool_result = { max_bytes = 0 }` and `log_sse_deltas = false`, the last two only if the user hasn't set them, between `# prxmpt:start` and `# prxmpt:end` markers). It shows the change and asks first (`--yes` skips the question), backs each file up to `~/.prxmpt/backups/`, and records what it wrote in `~/.prxmpt/config.json`. An endpoint, headers or exporter that point somewhere else are left alone: the CLI explains the conflict and asks, and `--replace` takes them over. Managed settings that fix the destination skip the tool. Prompt logging (`OTEL_LOG_USER_PROMPTS`, Codex `log_user_prompt`) is never turned on. `disconnect` restores the backup byte for byte when the file is exactly as prxmpt left it, and otherwise undoes only prxmpt's own keys or marked block.
 
 ### Backfill
 
@@ -114,10 +134,10 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 14. **feat/cli**: the `prxmpt` package (login, connect, backfill, status, disconnect), the device flow and `/device`, the backfill and status routes, and `npx prxmpt` as the way to connect on the home, onboarding and settings pages.
 15. **feat/live-server**: the CLI's default server is the production deployment, https://prxmpt.xyz.
 16. **feat/npm-name**: the CLI is published as `@prxmpt/cli`; every page and message shows `npx @prxmpt/cli`.
+17. **feat/codex-live**: live Codex activity, with sessions and active minutes worked out from its events; `connect` stops Codex sending command output; the privacy page says what the exporters send.
 
 ## Next steps (out of scope for v1)
 
-- Codex event mapping in the OTLP receiver. `prxmpt connect` already points Codex's exporter at prxmpt and backfill uploads Codex history, but the receiver only maps `claude-code` events, so live Codex events are dropped until it learns `codex.*` events.
 - `prxmpt import <export.zip>` for ChatGPT and Claude.ai data exports (the `chatgpt_export` and `claude_export` source kinds are kept for it).
 - Gemini CLI event mapping. The receiver is source-agnostic; each tool needs its own attribute allowlist, checked against its docs.
 - OTLP protobuf (`http/protobuf`) so users don't need to override the protocol.

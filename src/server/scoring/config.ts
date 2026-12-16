@@ -53,6 +53,12 @@ export const DAILY_LIMITS: Record<CountField, number> = {
   tokensOut: 200_000_000,
 };
 
+/** A gap longer than this between two events in a session counts as idle. */
+export const IDLE_CAP_MS = 5 * 60_000;
+
+/** How long an idle session's last event time is kept, to resume its clock. */
+export const SESSION_MEMORY_DAYS = 30;
+
 /** Events older than this, or more than INGEST_MAX_FUTURE_HOURS ahead, are rejected. */
 export const INGEST_MAX_AGE_DAYS = LEVEL_WINDOW_DAYS;
 export const INGEST_MAX_FUTURE_HOURS = 24;

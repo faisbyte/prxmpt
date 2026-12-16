@@ -13,7 +13,7 @@ import {
 import { NPX_COMMAND } from "../../src/lib/cli-constants";
 import type { Context } from "./context";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 
 const HELP = `prxmpt: connect Claude Code and Codex to your prxmpt profile
 

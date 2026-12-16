@@ -1,23 +1,92 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 
 import { SOURCE_LABELS } from "~/lib/cli-constants";
 import { localDateOf, type IsoDate } from "~/lib/dates";
 import type { Db } from "~/server/db";
-import { dailyActivity, ingestKeys, sources, users } from "~/server/db/schema";
+import {
+  dailyActivity,
+  ingestKeys,
+  ingestSessions,
+  sources,
+  users,
+} from "~/server/db/schema";
 import {
   COUNT_FIELDS,
   DAILY_LIMITS,
+  SESSION_MEMORY_DAYS,
   type CountField,
 } from "~/server/scoring/config";
 import { recomputeUser } from "~/server/scoring/recompute";
 
 import type { ActivityEvent, SourceKind } from "./parse";
+import { addSessionTime } from "./session-time";
 
 export const snakeCase = (s: string) =>
   s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 /** Postgres allows 65,535 bind parameters per statement. */
 const KEY_CHUNK = 5000;
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+const chunks = <T>(items: T[]) =>
+  Array.from({ length: Math.ceil(items.length / KEY_CHUNK) }, (_, i) =>
+    items.slice(i * KEY_CHUNK, (i + 1) * KEY_CHUNK),
+  );
+
+/**
+ * Gives one source's new events their sessions and active time, and remembers
+ * where each session got to. Safe under concurrent batches because storeEvents
+ * has already locked the source's row for this transaction.
+ */
+async function timeSessions(
+  tx: Tx,
+  sourceId: string,
+  events: ActivityEvent[],
+  now: Date,
+): Promise<ActivityEvent[]> {
+  const keys = [...new Set(events.flatMap((e) => e.session ?? []))];
+  if (keys.length === 0) return events;
+
+  const known = new Map<string, Date>();
+  for (const chunk of chunks(keys)) {
+    const rows = await tx
+      .select({ key: ingestSessions.key, at: ingestSessions.lastEventAt })
+      .from(ingestSessions)
+      .where(
+        and(
+          eq(ingestSessions.sourceId, sourceId),
+          inArray(ingestSessions.key, chunk),
+        ),
+      );
+    for (const { key, at } of rows) known.set(key, at);
+  }
+
+  const { events: timed, last } = addSessionTime(events, known);
+  for (const chunk of chunks([...last])) {
+    await tx
+      .insert(ingestSessions)
+      .values(
+        chunk.map(([key, lastEventAt]) => ({ sourceId, key, lastEventAt })),
+      )
+      .onConflictDoUpdate({
+        target: [ingestSessions.sourceId, ingestSessions.key],
+        set: { lastEventAt: sql`excluded.last_event_at` },
+      });
+  }
+  await tx
+    .delete(ingestSessions)
+    .where(
+      and(
+        eq(ingestSessions.sourceId, sourceId),
+        lt(
+          ingestSessions.lastEventAt,
+          new Date(now.getTime() - SESSION_MEMORY_DAYS * 86_400_000),
+        ),
+      ),
+    );
+  return timed;
+}
 
 type DayTotals = {
   sourceId: string;
@@ -60,11 +129,11 @@ export async function storeEvents(
     }
 
     const fresh = new Set<string>();
-    for (let i = 0; i < unique.length; i += KEY_CHUNK) {
+    for (const chunk of chunks(unique)) {
       const inserted = await tx
         .insert(ingestKeys)
         .values(
-          unique.slice(i, i + KEY_CHUNK).map((e) => ({
+          chunk.map((e) => ({
             userId,
             sourceId: sourceIds.get(e.source)!,
             key: e.key,
@@ -75,9 +144,14 @@ export async function storeEvents(
       for (const { key } of inserted) fresh.add(key);
     }
 
+    const counting: ActivityEvent[] = [];
+    for (const [kind, sourceId] of sourceIds) {
+      const added = unique.filter((e) => e.source === kind && fresh.has(e.key));
+      counting.push(...(await timeSessions(tx, sourceId, added, now)));
+    }
+
     const days = new Map<string, DayTotals>();
-    for (const event of unique) {
-      if (!fresh.has(event.key)) continue;
+    for (const event of counting) {
       const sourceId = sourceIds.get(event.source)!;
       const localDate = localDateOf(event.at, user.timezone);
       const id = `${sourceId}|${localDate}`;
