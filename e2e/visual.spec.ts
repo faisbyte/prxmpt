@@ -111,8 +111,14 @@ test.describe("badge and share image", () => {
     }
   }
 
-  test("share image", async ({ page }) => {
-    await page.goto("/demo-agents/opengraph-image");
-    await expect(page).toHaveScreenshot("og-demo-agents.png");
-  });
+  for (const [name, path] of [
+    ["home", "/opengraph-image"],
+    ["demo-agents", "/demo-agents/opengraph-image"],
+    ["demo-chat", "/demo-chat/opengraph-image"],
+  ] as const) {
+    test(`share image ${name}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveScreenshot(`og-${name}.png`);
+    });
+  }
 });

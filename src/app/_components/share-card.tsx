@@ -2,56 +2,42 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { plural } from "~/lib/format";
-import { layoutTrack, type TrackDay } from "~/lib/track";
-import { trackPaths } from "~/lib/track-svg";
+import { TITLE_WIDTH, titleSize } from "~/lib/share-title";
+import { overviewMarks } from "~/lib/spine";
+import { THEMES } from "~/lib/themes";
+import type { TrackDay } from "~/lib/track";
 
-// The share image (Open Graph, 1200×630). Rendered by next/og, which takes
-// inline styles only and needs display:flex on any element with children.
-// Colours are the light theme's tokens, fixed like the badge's.
+// The share image (Open Graph, 1200×630): the first screen of a profile, in
+// the light theme. Rendered by next/og, which takes inline styles only and
+// needs display:flex on any element with children.
 
 export const SHARE_SIZE = { width: 1200, height: 630 };
 
 const font = (file: string) =>
   readFile(join(process.cwd(), "assets/fonts", file));
 
-/** Archivo, as static instances: the image renderer can't use variable fonts. */
+/** Static instances: the image renderer can't use variable fonts. */
 export async function shareFonts() {
-  const [regular, wide] = await Promise.all([
-    font("Archivo-Regular.ttf"),
-    font("ArchivoSemiExpanded-SemiBold.ttf"),
+  const [regular, semibold] = await Promise.all([
+    font("SchibstedGrotesk-Regular.ttf"),
+    font("SchibstedGrotesk-SemiBold.ttf"),
   ]);
+  const name = "Schibsted Grotesk";
   return [
-    { name: "Archivo", data: regular, weight: 400 as const },
-    { name: "Archivo Wide", data: wide, weight: 600 as const },
+    { name, data: regular, weight: 400 as const },
+    { name, data: semibold, weight: 600 as const },
   ];
 }
 
-const WIDE = { fontFamily: "Archivo Wide", fontWeight: 600 } as const;
-
-const C = {
-  page: "#eef0f3",
-  card: "#ffffff",
-  ink: "#16181d",
-  ink2: "#474c56",
-  ink3: "#5f6571",
-  line: "#d5d9df",
-  you: "#3155d6",
-  agents: "#b26a00",
-  quiet: "#b9bec6",
-  longest: "#9aa0a9",
-};
-
-const TRACK_WIDTH = 1008;
-const ROW_HEIGHT = 220;
-const HEAD = 10;
+const C = THEMES.light;
+const PAD = 56;
+const CHART_WIDTH = SHARE_SIZE.width - PAD * 2;
 
 function Swatch({ color, label }: { color: string; label: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <div
-        style={{ width: 14, height: 14, borderRadius: 3, background: color }}
-      />
-      <div style={{ display: "flex", color: C.ink2 }}>{label}</div>
+    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div style={{ width: 18, height: 18, background: color }} />
+      <div style={{ display: "flex" }}>{label}</div>
     </div>
   );
 }
@@ -71,14 +57,14 @@ export function ShareCard({
   activeDays: number;
   agentsOnly: number;
 }) {
-  const track = layoutTrack(days, {
-    width: TRACK_WIDTH,
-    rowHeight: ROW_HEIGHT,
-    rows: 1,
+  const m = overviewMarks(days, {
+    width: CHART_WIDTH,
+    half: 96,
+    channel: 4,
+    streak: 5,
+    cap: 3,
   });
-  const p = trackPaths(track);
-  const row = track.rows[0]!;
-  const head = track.locate(days.length - 1).x;
+  const size = titleSize(title);
 
   return (
     <div
@@ -87,10 +73,11 @@ export function ShareCard({
         height: "100%",
         display: "flex",
         flexDirection: "column",
+        justifyContent: "space-between",
         background: C.page,
-        padding: 48,
+        padding: `44px ${PAD}px 40px`,
         fontSize: 24,
-        fontFamily: "Archivo",
+        fontFamily: "Schibsted Grotesk",
         color: C.ink,
       }}
     >
@@ -98,106 +85,113 @@ export function ShareCard({
         style={{
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "center",
+          alignItems: "flex-start",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <svg width="28" height="28" viewBox="0 0 20 20">
-            <path
-              d="M3 4h2v5H3zM7 1h2v8H7zM11 5h2v4h-2zM15 3h2v6h-2z"
-              fill={C.you}
-            />
-            <path
-              d="M3 11h2v3H3zM7 11h2v6H7zM11 11h2v8h-2zM15 11h2v2h-2z"
-              fill={C.agents}
-            />
-          </svg>
-          <div style={{ display: "flex", fontSize: 28, ...WIDE }}>prxmpt</div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <svg width="30" height="30" viewBox="0 0 20 20">
+              <path
+                d="M3 1h6v3H3zM0 6h9v3H0zM5 11h4v3H5zM2 16h7v3H2z"
+                fill={C.you}
+              />
+              <path
+                d="M11 1h9v3h-9zM11 6h4v3h-4zM11 11h7v3h-7zM11 16h3v3h-3z"
+                fill={C.agents}
+              />
+            </svg>
+            <div style={{ display: "flex", fontSize: 30, fontWeight: 600 }}>
+              prxmpt
+            </div>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              maxWidth: TITLE_WIDTH,
+              marginTop: 24,
+              fontSize: size,
+              fontWeight: 600,
+              letterSpacing: -size * 0.045,
+              lineHeight: 0.98,
+            }}
+          >
+            {title}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              marginTop: 18,
+              fontSize: 26,
+              color: C.ink2,
+            }}
+          >
+            {subtitle}
+          </div>
         </div>
-        <div style={{ display: "flex", color: C.ink3 }}>Self-reported</div>
+        {streak > 0 ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                fontSize: streak > 99 ? 180 : 240,
+                fontWeight: 600,
+                letterSpacing: streak > 99 ? -10 : -14,
+                lineHeight: 0.8,
+                // The last digit's tracking would hang past the margin.
+                marginRight: 6,
+              }}
+            >
+              {streak.toLocaleString("en-US")}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                marginTop: 26,
+                fontSize: 26,
+                fontWeight: 600,
+              }}
+            >
+              {`${streak === 1 ? "day" : "days"} in the current streak`}
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: "flex", fontSize: 26, color: C.ink2 }}>
+            No current streak
+          </div>
+        )}
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          flex: 1,
-          marginTop: 28,
-          padding: "32px 48px",
-          background: C.card,
-          borderRadius: 20,
-          border: `1px solid ${C.line}`,
-        }}
+      <svg
+        width={CHART_WIDTH}
+        height={m.height + 16}
+        viewBox={`0 -8 ${CHART_WIDTH} ${m.height + 16}`}
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <div style={{ display: "flex", fontSize: 44, ...WIDE }}>
-              {title}
-            </div>
-            <div style={{ display: "flex", color: C.ink2 }}>{subtitle}</div>
-          </div>
-          {streak > 0 ? (
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-              <div style={{ display: "flex", fontSize: 72, ...WIDE }}>
-                {streak.toLocaleString("en-US")}
-              </div>
-              <div style={{ display: "flex", color: C.ink2 }}>day streak</div>
-            </div>
-          ) : (
-            <div style={{ display: "flex", color: C.ink2 }}>
-              No current streak
-            </div>
-          )}
-        </div>
+        <path d={m.axis} stroke={C.ink} strokeWidth="1" fill="none" />
+        <path d={m.quiet} fill={C.quiet} />
+        <path d={m.you} fill={C.you} />
+        <path d={m.agents} fill={C.agents} />
+        <path d={m.caps} fill={C.ink} />
+        <path d={m.longest} fill={C.longest} />
+        <path d={m.current} fill={C.ink} />
+        <path
+          d={`M${m.now - 0.5} -8h1v${m.height + 16}h-1zM${m.now - 2} -8h4v11h-4zM${m.now - 2} ${m.height - 3}h4v11h-4z`}
+          fill={C.ink}
+        />
+      </svg>
 
-        <div style={{ display: "flex", marginTop: 28 }}>
-          <svg
-            width={TRACK_WIDTH}
-            height={ROW_HEIGHT + HEAD}
-            viewBox={`0 ${-HEAD} ${TRACK_WIDTH} ${ROW_HEIGHT + HEAD}`}
-          >
-            <path d={p.axis} stroke={C.line} strokeWidth="1" fill="none" />
-            <path d={p.quiet} fill={C.quiet} />
-            <path d={p.you} fill={C.you} />
-            <path d={p.agents} fill={C.agents} />
-            <path d={p.caps} fill={C.ink} />
-            <path d={p.longest} fill={C.longest} />
-            <path d={p.current} fill={C.ink} />
-            <path d={`M${head - 5} ${-HEAD}h10l-5 6z`} fill={C.ink} />
-            <path
-              d={`M${head} ${-HEAD + 5}V${row.bottom}`}
-              stroke={C.ink}
-              strokeWidth="1.5"
-            />
-          </svg>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", gap: 32 }}>
+          <Swatch color={C.you} label="Prompts" />
+          <Swatch color={C.agents} label="Agent minutes" />
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: "auto",
-            fontSize: 22,
-          }}
-        >
-          <div style={{ display: "flex", gap: 28 }}>
-            <Swatch color={C.you} label="You, prompts" />
-            <Swatch color={C.agents} label="Agents, active minutes" />
-          </div>
-          <div style={{ display: "flex", gap: 28, color: C.ink2 }}>
-            <div style={{ display: "flex" }}>
-              {plural(activeDays, "active day")}
-            </div>
-            <div style={{ display: "flex" }}>
-              {plural(agentsOnly, "day")} agents alone
-            </div>
-          </div>
+        <div style={{ display: "flex", color: C.ink2 }}>
+          {`${plural(activeDays, "active day")}, ${plural(agentsOnly, "day")} agents worked alone, self-reported`}
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 import { renderBadge } from "./badge";
+import { THEMES } from "./themes";
 import { trackDays } from "./track";
 
 const today = "2026-03-10";
@@ -19,20 +19,6 @@ const base = {
 
 const paths = (svg: string, cls: string) =>
   svg.match(new RegExp(`<path class="${cls}" d="([^"]*)"`))?.[1] ?? "";
-
-/** The colour tokens of globals.css, as the website shows them. */
-function siteTokens(theme: "light" | "dark") {
-  const css = readFileSync("src/styles/globals.css", "utf8");
-  const dark = css.indexOf("@media (prefers-color-scheme: dark)");
-  const block = theme === "dark" ? css.slice(dark) : css.slice(0, dark);
-  const tokens: Record<string, string> = {};
-  for (const [, name, value] of block.matchAll(
-    /--color-([\w-]+):\s*(#[0-9a-f]{6})/g,
-  )) {
-    tokens[name!] ??= value!;
-  }
-  return tokens;
-}
 
 describe("renderBadge", () => {
   const svg = renderBadge(base);
@@ -98,12 +84,12 @@ describe("renderBadge", () => {
   test.each(["light", "dark"] as const)(
     "the %s badge uses the website's own colours",
     (theme) => {
-      const site = siteTokens(theme);
+      const site = THEMES[theme];
       const svg = renderBadge({ ...base, theme });
       expect(svg).toContain(`.y{fill:${site.you}}`);
       expect(svg).toContain(`.a{fill:${site.agents}}`);
       expect(svg).toContain(`.q{fill:${site.quiet}}`);
-      expect(svg).toContain(`.lng{fill:${site["streak-longest"]}}`);
+      expect(svg).toContain(`.lng{fill:${site.longest}}`);
       expect(svg).toContain(`.cap,.cur,.ph{fill:${site.ink}}`);
       // Opaque, so it reads on any page it is pasted into.
       expect(svg).toMatch(

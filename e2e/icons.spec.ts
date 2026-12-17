@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// The favicon is the header's mark: a slice of Track, cobalt above the line
-// and amber below, on a dark tile so it reads in light and dark tab bars.
+// The favicon is the header's mark: a slice of the year, you on the left and
+// agents on the right, on a black tile so it reads in light and dark tab bars.
 
 test("every page links an SVG icon, a .ico and an Apple touch icon", async ({
   page,
@@ -19,14 +19,14 @@ test("every page links an SVG icon, a .ico and an Apple touch icon", async ({
   ).toHaveCount(1);
 });
 
-test("the SVG icon is the Track mark in the theme's colours", async ({
+test("the SVG icon is the header's mark in the theme's colours", async ({
   request,
 }) => {
   const res = await request.get("/icon.svg");
   expect(res.ok()).toBe(true);
   const svg = await res.text();
-  expect(svg).toContain("#6d89f2"); // cobalt: prompts
-  expect(svg).toContain("#d4841a"); // amber: agent minutes
+  expect(svg).toContain("#ff5a36"); // vermilion: prompts
+  expect(svg).toContain("#1fa392"); // sea green: agent minutes
   expect(svg).not.toContain("<text"); // no letter, so it never depends on a font
 });
 

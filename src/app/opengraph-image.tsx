@@ -11,7 +11,7 @@ import { demoProfile } from "~/server/demo/personas";
 
 export const size = SHARE_SIZE;
 export const contentType = "image/png";
-export const alt = "prxmpt: your prompts above the line, your agents below it";
+export const alt = "prxmpt: your year in prompts and agent minutes";
 
 export default async function Image() {
   const example = demoProfile(
@@ -22,8 +22,8 @@ export default async function Image() {
 
   return new ImageResponse(
     <ShareCard
-      title="Your prompts above the line"
-      subtitle="Your agents below it. Example year, demo data"
+      title="Your year in prompts and agent minutes"
+      subtitle="Example year, generated demo data"
       days={days}
       streak={example.stats.currentStreak}
       activeDays={example.stats.activeDays365}

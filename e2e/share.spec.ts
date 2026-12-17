@@ -12,7 +12,7 @@ async function ogImage(page: Page, path: string) {
   return url!;
 }
 
-test("a profile has a share image of its track", async ({ page, request }) => {
+test("a profile has a share image of its year", async ({ page, request }) => {
   const url = await ogImage(page, "/demo-agents");
   expect(new URL(url).pathname).toMatch(/^\/demo-agents\/opengraph-image/);
   const res = await request.get(url);

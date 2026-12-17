@@ -4,27 +4,30 @@ import { chromium } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname;
 const svg = readFileSync(`${root}/src/app/icon.svg`, "utf8");
-// iOS rounds the corners itself and fills transparency with black, so the
-// touch icon is the same tile without its own rounding.
-const square = svg.replace(' rx="7"', "");
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
+// Through a canvas, which keeps an alpha channel even when every pixel is
+// opaque. Icons inside an .ico must have one.
 async function png(source, size) {
-  await page.setViewportSize({ width: size, height: size });
-  await page.setContent(
-    `<style>html,body{margin:0;background:transparent}svg{display:block}</style>` +
-      source.replace(
-        /width="32" height="32"/,
-        `width="${size}" height="${size}"`,
-      ),
+  const url = await page.evaluate(
+    async ([svg, size]) => {
+      const image = new Image(size, size);
+      image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      canvas.getContext("2d").drawImage(image, 0, 0, size, size);
+      return canvas.toDataURL("image/png");
+    },
+    [source, size],
   );
-  return page.screenshot({ omitBackground: true });
+  return Buffer.from(url.split(",")[1], "base64");
 }
 const sizes = [16, 32, 48];
 const images = [];
 for (const s of sizes) images.push(await png(svg, s));
-writeFileSync(`${root}/src/app/apple-icon.png`, await png(square, 180));
+writeFileSync(`${root}/src/app/apple-icon.png`, await png(svg, 180));
 await browser.close();
 
 // ICO: a 6-byte header, a 16-byte entry per image, then the PNGs as they are.

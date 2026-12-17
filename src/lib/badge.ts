@@ -1,32 +1,7 @@
 import { plural } from "./format";
 import { overviewMarks } from "./spine";
+import { THEMES } from "./themes";
 import { binDays, streakRuns, type Run, type TrackDay } from "./track";
-
-// Colours are fixed here rather than read from CSS: GitHub renders the SVG on
-// its own, as an image, with no access to the site's stylesheet. They are the
-// tokens of globals.css, and badge.test.ts fails if the two drift apart.
-const THEMES = {
-  light: {
-    background: "#ffffff",
-    border: "#dbdbdb",
-    text: "#000000",
-    muted: "#6b6b6b",
-    you: "#e23a16",
-    agents: "#007d66",
-    quiet: "#c9c9c9",
-    longest: "#8c8c8c",
-  },
-  dark: {
-    background: "#0a0a0a",
-    border: "#3b3b3b",
-    text: "#ffffff",
-    muted: "#949494",
-    you: "#ff5a36",
-    agents: "#1fa392",
-    quiet: "#4a4a4a",
-    longest: "#8c8c8c",
-  },
-} as const;
 
 export type BadgeTheme = keyof typeof THEMES;
 
@@ -45,7 +20,8 @@ const escape = (s: string) =>
 
 /**
  * The README badge: the year on its side, as at the top of a profile, in
- * weeks so that bars stay a few pixels wide when GitHub scales the image down. Self-contained, no scripts or fonts.
+ * weeks so that bars stay a few pixels wide when GitHub scales the image down. Self-contained, with no
+ * scripts, fonts or stylesheet: GitHub renders it on its own, as an image.
  */
 export function renderBadge({
   handle,
@@ -95,18 +71,18 @@ export function renderBadge({
     `.y{fill:${t.you}}`,
     `.a{fill:${t.agents}}`,
     `.q{fill:${t.quiet}}`,
-    `.cap,.cur,.ph{fill:${t.text}}`,
+    `.cap,.cur,.ph{fill:${t.ink}}`,
     `.lng{fill:${t.longest}}`,
-    `.ax{stroke:${t.text};stroke-width:1;fill:none}`,
+    `.ax{stroke:${t.ink};stroke-width:1;fill:none}`,
   ].join("");
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${escape(title)}">`,
     `<title>${escape(title)}</title>`,
     `<style>${style}</style>`,
-    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${HEIGHT - 1}" fill="${t.background}" stroke="${t.border}"/>`,
-    `<text x="${PAD}" y="27" font-size="15" font-weight="700" fill="${t.text}">@${escape(handle)}</text>`,
-    `<text x="${WIDTH - PAD}" y="27" font-size="15" font-weight="700" text-anchor="end" fill="${t.text}">${escape(streak)}</text>`,
+    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${HEIGHT - 1}" fill="${t.page}" stroke="${t.border}"/>`,
+    `<text x="${PAD}" y="27" font-size="15" font-weight="700" fill="${t.ink}">@${escape(handle)}</text>`,
+    `<text x="${WIDTH - PAD}" y="27" font-size="15" font-weight="700" text-anchor="end" fill="${t.ink}">${escape(streak)}</text>`,
     `<g transform="translate(${PAD} ${CHART_TOP})">`,
     `<path class="ax" d="${m.axis}"/>`,
     `<path class="q" d="${m.quiet}"/>`,
@@ -119,10 +95,10 @@ export function renderBadge({
     `<path class="ph" d="M${m.now - 0.5} -4h1v${m.height + 8}h-1zM${m.now - 1.5} -4h3v5h-3zM${m.now - 1.5} ${m.height - 1}h3v5h-3z"/>`,
     `</g>`,
     `<rect class="y" x="${PAD}" y="117" width="8" height="8"/>`,
-    `<text x="${PAD + 12}" y="125" font-size="11" fill="${t.muted}">You</text>`,
+    `<text x="${PAD + 12}" y="125" font-size="11" fill="${t.ink3}">You</text>`,
     `<rect class="a" x="${PAD + 46}" y="117" width="8" height="8"/>`,
-    `<text x="${PAD + 58}" y="125" font-size="11" fill="${t.muted}">Agents</text>`,
-    `<text x="${WIDTH - PAD}" y="125" font-size="11" text-anchor="end" fill="${t.muted}">${escape(`${plural(activeDays, "active day")}, self-reported on ${site}`)}</text>`,
+    `<text x="${PAD + 58}" y="125" font-size="11" fill="${t.ink3}">Agents</text>`,
+    `<text x="${WIDTH - PAD}" y="125" font-size="11" text-anchor="end" fill="${t.ink3}">${escape(`${plural(activeDays, "active day")}, self-reported on ${site}`)}</text>`,
     `</svg>`,
   ].join("");
 }
