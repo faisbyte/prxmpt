@@ -126,8 +126,8 @@ export default async function Home() {
           <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <p className="max-w-xl text-lg text-ink-2">
               prxmpt draws a year of your AI work as one track: when you worked,
-              how hard, and how long your streak runs. It reads Claude
-              Code&apos;s telemetry and keeps per-day counts, never your
+              how hard, and how long your streak runs. It reads telemetry from
+              Claude Code and Codex and keeps per-day counts, never your
               prompts.
             </p>
             <div className="flex flex-wrap gap-3">

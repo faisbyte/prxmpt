@@ -193,7 +193,7 @@ export default async function ProfilePage({ params }: Props) {
                     href="/settings"
                     className="text-accent underline underline-offset-2"
                   >
-                    Connect Claude Code
+                    Connect Claude Code or Codex
                   </Link>{" "}
                   and your first day shows up within a minute.
                 </>

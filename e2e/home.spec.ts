@@ -17,6 +17,13 @@ test("home page names the product and offers GitHub sign-in", async ({
   ).toBeVisible();
 });
 
+test("home page says which tools it reads", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByText("It reads telemetry from Claude Code and Codex"),
+  ).toBeVisible();
+});
+
 test("home page shows the one-line setup, with manual setup as an option", async ({
   page,
 }) => {
@@ -63,4 +70,16 @@ test("signed-out people aren't shown profile links", async ({ page }) => {
   await expect(page.getByRole("link", { name: /your profile/i })).toHaveCount(
     0,
   );
+});
+
+test("a new, empty profile offers its owner to connect either tool", async ({
+  page,
+}) => {
+  const handle = uniqueHandle("empty");
+  await signIn(page, { handle });
+  await page.goto(`/${handle}`);
+  await page
+    .getByRole("link", { name: "Connect Claude Code or Codex" })
+    .click();
+  await expect(page).toHaveURL(/\/settings$/);
 });
