@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 
 import { signIn } from "./helpers";
 
-// Snapshots live in e2e/__screenshots__, one set per platform. Month labels
-// and the readout's date move with the calendar, so they are masked; the
-// demo data itself depends only on how many days ago each day is.
+// Snapshots live in e2e/__screenshots__, one set per platform. Dates move with
+// the calendar, so visual.css hides them; the demo data itself depends only on
+// how many days ago each day is.
 
 const VIEWPORTS = {
   desktop: { width: 1280, height: 800 },
@@ -15,7 +15,7 @@ const VIEWPORTS = {
 const shoot = (page: Page, name: string) =>
   expect(page).toHaveScreenshot(name, {
     fullPage: true,
-    mask: [page.getByTestId("months"), page.getByTestId("readout-date")],
+    stylePath: "e2e/visual.css",
   });
 
 for (const [device, viewport] of Object.entries(VIEWPORTS)) {
@@ -34,7 +34,7 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
         await page.goto("/");
         // The rest of the page is the same as signed out.
         await expect(page).toHaveScreenshot(`home-signed-in-${suffix}`, {
-          mask: [page.getByTestId("months"), page.getByTestId("readout-date")],
+          stylePath: "e2e/visual.css",
         });
       });
 

@@ -25,7 +25,7 @@ export function SettingsNavLinks({ pathname }: { pathname: string }) {
                 aria-current={current ? "page" : undefined}
                 className={`flex h-9 items-center rounded-lg px-3 text-sm whitespace-nowrap transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   current
-                    ? "bg-card font-medium text-ink shadow-[inset_0_0_0_1px_var(--color-line)]"
+                    ? "bg-ink font-medium text-page"
                     : "text-ink-2 hover:bg-raised hover:text-ink"
                 }`}
               >

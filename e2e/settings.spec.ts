@@ -61,7 +61,7 @@ test("a connected source is listed and can be deleted with its history", async (
   await expect(page.getByText("No data yet")).toBeVisible();
 
   await page.goto(`/${handle}`);
-  await expect(page.getByTestId("active-days")).toHaveText("0");
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
 });
 
 test("a private profile is hidden from visitors", async ({ page, browser }) => {

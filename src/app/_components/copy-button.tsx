@@ -5,7 +5,7 @@ import { useState } from "react";
 export function CopyButton({
   text,
   label = "Copy",
-  className = "inline-flex h-8 shrink-0 items-center rounded-md border border-line bg-card px-3 text-xs font-medium text-ink-2 transition-colors duration-150 ease-out hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+  className = "inline-flex h-11 shrink-0 cursor-pointer items-center px-4 text-sm font-semibold decoration-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
 }: {
   text: string;
   label?: string;

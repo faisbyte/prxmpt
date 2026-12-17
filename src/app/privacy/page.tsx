@@ -19,7 +19,7 @@ const STORED = [
   ],
   [
     "Scores and streaks",
-    "Worked out from the counts, so your track and badge can be drawn.",
+    "Worked out from the counts, so your profile and badge can be drawn.",
   ],
   [
     "Replay keys",
@@ -53,13 +53,13 @@ export default function PrivacyPage() {
         </Link>
       </SiteHeader>
       <Page>
-        <PageTitle lead="prxmpt draws your track from counts. Everything else your exporter sends is dropped before it reaches the database.">
+        <PageTitle lead="prxmpt draws your year from counts. Everything else your exporter sends is dropped before it reaches the database.">
           What prxmpt stores
         </PageTitle>
 
         <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section aria-labelledby="stored">
-            <h2 id="stored" className="text-xl font-semibold wide">
+            <h2 id="stored" className="text-xl font-semibold tracking-tight">
               Stored
             </h2>
             <dl className="mt-6 flex flex-col">
@@ -76,7 +76,7 @@ export default function PrivacyPage() {
           </section>
 
           <section aria-labelledby="never">
-            <h2 id="never" className="text-xl font-semibold wide">
+            <h2 id="never" className="text-xl font-semibold tracking-tight">
               Never stored
             </h2>
             <ul className="mt-6 flex flex-col gap-3 text-ink-2">
@@ -100,7 +100,7 @@ export default function PrivacyPage() {
         </div>
 
         <section aria-labelledby="dropped" className="mt-16 max-w-3xl">
-          <h2 id="dropped" className="text-xl font-semibold wide">
+          <h2 id="dropped" className="text-xl font-semibold tracking-tight">
             Sent, then dropped
           </h2>
           <div className="mt-6 flex flex-col gap-4 text-ink-2">
@@ -122,7 +122,7 @@ export default function PrivacyPage() {
         </section>
 
         <section aria-labelledby="control" className="mt-16 max-w-3xl">
-          <h2 id="control" className="text-xl font-semibold wide">
+          <h2 id="control" className="text-xl font-semibold tracking-tight">
             Who sees it, and how to remove it
           </h2>
           <div className="mt-6 flex flex-col gap-4 text-ink-2">
@@ -132,7 +132,7 @@ export default function PrivacyPage() {
             </p>
             <p>
               Deleting a source in settings removes its whole history from your
-              track. Revoking a token stops anything new from arriving with it.
+              year. Revoking a token stops anything new from arriving with it.
             </p>
             <p>
               Data is self-reported: it comes from your own machine, and every

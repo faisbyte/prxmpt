@@ -14,11 +14,28 @@ export function CodeBlock({
 }) {
   const [index, setIndex] = useState(0);
   const current = variants[index]!;
+  const code = (
+    <pre
+      data-testid={testId}
+      tabIndex={0}
+      className="min-w-0 flex-1 overflow-x-auto p-4 font-mono text-sm leading-5 text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+    >
+      {current.code}
+    </pre>
+  );
+  if (variants.length === 1 && !current.code.includes("\n")) {
+    return (
+      <div className="flex items-center bg-raised">
+        {code}
+        <CopyButton text={current.code} />
+      </div>
+    );
+  }
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-raised">
-      <div className="flex items-center justify-between gap-2 border-b border-line px-2 py-2">
+    <div className="bg-raised">
+      <div className="flex items-center justify-between gap-2 border-b border-line pl-4">
         {variants.length > 1 ? (
-          <div role="tablist" className="flex min-w-0 gap-1 overflow-x-auto">
+          <div role="tablist" className="flex min-w-0 gap-5 overflow-x-auto">
             {variants.map((v, i) => (
               <button
                 key={v.label}
@@ -26,9 +43,9 @@ export function CodeBlock({
                 role="tab"
                 aria-selected={i === index}
                 onClick={() => setIndex(i)}
-                className={`h-8 rounded-md px-3 font-mono text-xs whitespace-nowrap transition-colors duration-150 ease-out ${
+                className={`h-11 cursor-pointer text-sm whitespace-nowrap underline-offset-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
                   i === index
-                    ? "bg-card text-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                    ? "font-semibold text-ink underline"
                     : "text-ink-2 hover:text-ink"
                 }`}
               >
@@ -37,18 +54,11 @@ export function CodeBlock({
             ))}
           </div>
         ) : (
-          <span className="px-2 font-mono text-xs text-ink-3">
-            {current.label}
-          </span>
+          <span className="text-sm text-ink-2">{current.label}</span>
         )}
         <CopyButton text={current.code} />
       </div>
-      <pre
-        data-testid={testId}
-        className="overflow-x-auto p-4 font-mono text-xs leading-5 text-ink"
-      >
-        {current.code}
-      </pre>
+      {code}
     </div>
   );
 }

@@ -9,7 +9,7 @@ export function ModelList({
   models: { name: string; requests: number }[];
 }) {
   if (models.length === 0) {
-    return <p className="text-sm text-ink-2">No model data yet</p>;
+    return <p className="text-ink-2">No model data yet</p>;
   }
   const rest = models.slice(SHOWN);
   const rows = [
@@ -29,23 +29,25 @@ export function ModelList({
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((m) => (
-        <li key={m.name} className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-4 text-sm">
+        <li key={m.name} className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-4">
             <span
               className={
-                "other" in m ? "text-ink-2" : "truncate font-mono text-xs"
+                "other" in m
+                  ? "text-ink-2"
+                  : "truncate font-mono text-sm font-medium"
               }
             >
               {m.name}
             </span>
-            <span className="shrink-0 text-ink-2 tabular-nums">
+            <span className="shrink-0 text-ink-2">
               {plural(m.requests, "request")}
             </span>
           </div>
-          <div className="h-1 rounded-full bg-raised">
+          <div className="h-1.5">
             <div
               data-testid="bar"
-              className="h-1 rounded-full bg-ink-3"
+              className="h-1.5 bg-ink"
               style={{ width: `${Math.round((m.requests / max) * 100)}%` }}
             />
           </div>

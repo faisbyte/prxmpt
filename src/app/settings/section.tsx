@@ -18,7 +18,7 @@ export function Section({
     >
       <h2
         id={id ? `${id}-title` : undefined}
-        className="text-xl font-semibold wide"
+        className="text-xl font-semibold tracking-tight"
       >
         {title}
       </h2>

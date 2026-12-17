@@ -76,13 +76,16 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("the track does not animate when reduced motion is asked for", async ({
+test("clicking a day jumps there at once when reduced motion is asked for", async ({
   browser,
 }) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto("/demo-agents");
-  const svg = page.locator('[data-variant="wide"] svg').first();
-  expect(await svg.evaluate((el) => getComputedStyle(el).animationName)).toBe(
-    "none",
-  );
+  await page.goto("/");
+  const line = page.getByRole("slider", {
+    name: "Example year of activity by day",
+  });
+  const box = (await line.boundingBox())!;
+  // The middle of the row 30 days back, at 7px a day.
+  await page.mouse.click(box.x + box.width / 2, box.y + 213);
+  expect(await line.getAttribute("aria-valuenow")).toBe("334");
 });

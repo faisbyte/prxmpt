@@ -24,6 +24,41 @@ test("home page says which tools it reads", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("the headline reads as one sentence", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Your year in prompts and agent minutes",
+    }),
+  ).toBeVisible();
+});
+
+test("scrolling the home page moves through the year", async ({ page }) => {
+  await page.goto("/");
+  const line = page.getByRole("slider", {
+    name: "Example year of activity by day",
+  });
+  await expect(line).toHaveAttribute("aria-valuenow", "364");
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 1200);
+  await expect(line).toHaveAttribute("aria-valuenow", /^(2\d\d|1\d\d)$/);
+  const day = Number(await line.getAttribute("aria-valuenow"));
+  await page.mouse.wheel(0, 400);
+  await expect
+    .poll(async () => Number(await line.getAttribute("aria-valuenow")))
+    .toBeLessThan(day);
+});
+
+test("the year can be skipped", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Skip the year" }).click();
+  await expect(page).toHaveURL(/#connect$/);
+  await expect(
+    page.getByRole("heading", { name: "Connect with one command" }),
+  ).toBeInViewport();
+});
+
 test("home page shows the one-line setup, with manual setup as an option", async ({
   page,
 }) => {

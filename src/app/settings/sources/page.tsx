@@ -9,7 +9,7 @@ export default function SourcesPage() {
   return (
     <Section
       title="Sources"
-      description="Each tool that has sent data. Deleting one removes its history from your track."
+      description="Each tool that has sent data. Deleting one removes its history from your year."
     >
       <SourcesSection />
     </Section>

@@ -108,7 +108,9 @@ export function binDays(days: TrackDay[], size: number): TrackDay[] {
   return bins;
 }
 
-const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+export const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
+  " ",
+);
 
 /** Share of a slot a bar fills; the rest is the gap between days. */
 const BAR_RATIO = 0.7;

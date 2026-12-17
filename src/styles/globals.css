@@ -1,58 +1,78 @@
 @import "tailwindcss";
 
-/* Tokens. See DESIGN.md: one cool grey ramp for the chrome, and two signal
-   colours that only ever mean "you" and "agents". Text roles clear 4.5:1 on
-   page, card and raised in both themes; the signal pair passes the dataviz
-   validator (lightness, chroma, colour-blind separation, 3:1 on the card). */
+/* Tokens. White page, black type, and two inks that only ever mean "you"
+   (vermilion) and "agents" (sea green). Both pairs pass the dataviz validator
+   for lightness, chroma, colour-blind separation and 3:1 on the page; text in
+   either ink is always large. Links and focus are black, so colour stays with
+   the data. */
 @theme {
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-red-hat-mono), ui-monospace, monospace;
 
-  --color-page: #eef0f3;
+  --color-page: #ffffff;
   --color-card: #ffffff;
-  --color-raised: #e4e7eb;
-  --color-ink: #16181d;
-  --color-ink-2: #474c56;
-  --color-ink-3: #5f6571;
-  --color-line: rgb(22 24 29 / 0.1);
-  --color-line-strong: rgb(22 24 29 / 0.2);
+  --color-raised: #f3f3f3;
+  --color-ink: #000000;
+  --color-ink-2: #454545;
+  --color-ink-3: #6b6b6b;
+  --color-line: rgb(0 0 0 / 0.14);
+  --color-line-strong: rgb(0 0 0 / 0.4);
 
-  --color-you: #3155d6;
-  --color-agents: #b26a00;
+  --color-you: #e23a16;
+  --color-agents: #007d66;
   /* Days under the active threshold: present, deliberately faint. */
-  --color-quiet: #b9bec6;
-  --color-streak-longest: #9aa0a9;
+  --color-quiet: #c9c9c9;
+  --color-streak-longest: #8c8c8c;
 
-  /* Cobalt doubles as the accent: links, focus, selection. It is "you". */
-  --color-accent: #3155d6;
-  --color-negative: #c0262d;
+  --color-accent: #000000;
+  --color-negative: #b3261e;
+
+  /* Square corners everywhere, inherited pages included. */
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-page: #101215;
-    --color-card: #181b20;
-    --color-raised: #22262c;
-    --color-ink: #eceef2;
-    --color-ink-2: #b4b9c3;
-    --color-ink-3: #8f95a1;
-    --color-line: rgb(236 238 242 / 0.1);
-    --color-line-strong: rgb(236 238 242 / 0.2);
+    --color-page: #0a0a0a;
+    --color-card: #0a0a0a;
+    --color-raised: #1b1b1b;
+    --color-ink: #ffffff;
+    --color-ink-2: #bdbdbd;
+    --color-ink-3: #949494;
+    --color-line: rgb(255 255 255 / 0.2);
+    --color-line-strong: rgb(255 255 255 / 0.45);
 
-    --color-you: #6d89f2;
-    --color-agents: #d4841a;
-    --color-quiet: #454b54;
-    --color-streak-longest: #5d636d;
+    --color-you: #ff5a36;
+    --color-agents: #1fa392;
+    --color-quiet: #4a4a4a;
+    --color-streak-longest: #8c8c8c;
 
-    --color-accent: #6d89f2;
-    --color-negative: #f0767a;
+    --color-accent: #ffffff;
+    --color-negative: #ff8a80;
   }
 }
 
+/* The spine: one vertical line the whole page hangs off. Its place is a share
+   of the page column, so every section lines up with the year. */
 :root {
   color-scheme: light dark;
+  --spine: 40%;
+  --half: 33%;
+  --channel: 4px;
+  --strip: 7.25rem;
+}
+
+@media (width >= 64rem) {
+  :root {
+    --spine: 58%;
+    --channel: 6px;
+  }
 }
 
 body {
@@ -61,31 +81,516 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Archivo's width axis: headlines and big figures are set wide. */
-@utility wide {
-  font-variation-settings: "wdth" 118;
-}
-
 ::selection {
-  background: color-mix(in srgb, var(--color-you) 25%, transparent);
+  background: var(--color-ink);
+  color: var(--color-page);
 }
 
-/* The one moment of motion: the Track plays in from the left. */
-@keyframes track-in {
-  from {
-    clip-path: inset(0 100% 0 0);
+/* The page column, shared by the header, every section and the footer. */
+@utility column {
+  width: 100%;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 48rem) {
+    padding-inline: 1.5rem;
   }
-  to {
-    clip-path: inset(0 0 0 0);
+  @media (width >= 64rem) {
+    padding-inline: 2.5rem;
   }
 }
 
-.track-in {
-  animation: track-in 700ms var(--ease-out) both;
+@utility display {
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .track-in {
-    animation: none;
+@utility link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* Two sides of the spine, from the desktop layout up. */
+@utility sides {
+  position: relative;
+  @media (width >= 64rem) {
+    display: grid;
+    grid-template-columns: var(--spine) minmax(0, 1fr);
+  }
+}
+
+/* ---------- The year ---------- */
+
+.year {
+  --pin: var(--strip);
+  --notes: 36%;
+}
+
+/* Phones: the figures are a strip pinned to the top, split by the spine like
+   the bars under it, and its bottom edge is the reading line. */
+.year-figures {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: var(--spine) 35% minmax(0, 1fr);
+  grid-template-rows: 1.25rem 1fr;
+  row-gap: 0.25rem;
+  height: var(--strip);
+  padding-block: 0.625rem 0.5rem;
+  border-bottom: 1px solid var(--color-ink);
+  background: var(--color-page);
+}
+
+.year-figures-rule {
+  display: none;
+}
+
+.year-date {
+  grid-area: 1 / 1 / 2 / 3;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.year-figure {
+  display: flex;
+  flex-direction: column;
+  font-size: min(3.5rem, calc(33cqi / (var(--digits) * 0.6)));
+  font-weight: 600;
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.year-you {
+  grid-area: 2 / 1;
+  align-items: flex-end;
+  padding-right: calc(var(--channel) + 2px);
+}
+
+.year-agents {
+  grid-area: 2 / 2;
+  padding-left: calc(var(--channel) + 2px);
+}
+
+.year-unit {
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.year-status {
+  grid-area: 1 / 3 / 3 / 4;
+  padding-left: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.year-skip {
+  grid-area: 2 / 3;
+  align-self: end;
+  padding-left: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.year-under {
+  padding-top: 3rem;
+}
+
+.year-chart {
+  width: calc(var(--half) * 2);
+  margin-left: calc(var(--spine) - var(--half));
+}
+
+.year-line {
+  position: sticky;
+  top: var(--pin);
+  z-index: 5;
+  outline: none;
+}
+
+.year-rule {
+  position: absolute;
+  inset: 0 -4% 0 0;
+  display: block;
+}
+
+.year-rule::before {
+  content: none;
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 0.5px);
+  height: 1px;
+  background: var(--color-ink);
+}
+
+.year-line:focus-visible .year-rule {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.year-month {
+  position: absolute;
+  left: calc(-7 / 66 * 100%);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--color-ink-3);
+}
+
+@media (width >= 64rem) {
+  .year {
+    --pin: 50svh;
+    --above: 17rem;
+    /* Room under the last day for the figures that hang below the line, so
+       they stay level with it to the end. */
+    --tail: 25rem;
+    --notes: 47%;
+    grid-template-columns: 33% 41% minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  .year-chart {
+    grid-column: 2;
+    width: 100%;
+    margin-bottom: var(--tail);
+    margin-left: calc(4.5 / 41 * 100%);
+  }
+
+  .year-figures {
+    display: block;
+    top: calc(var(--pin) - var(--above) + var(--pitch) / 2 - 0.5px);
+    /* Ends where the tail does, so the figures and the line let go together. */
+    height: calc(var(--above) + var(--tail) + var(--pitch) / 2 + 0.5px);
+    padding: 0;
+    border: 0;
+  }
+
+  .year-figures-rule {
+    display: block;
+    height: 1px;
+    background: var(--color-ink);
+  }
+
+  /* Short years: nothing to scroll past, so the figures sit level with them. */
+  .year-short .year-figures {
+    top: 2rem;
+    height: auto;
+  }
+
+  .year-short .year-figures-rule {
+    visibility: hidden;
+  }
+
+  .year-short .year-date {
+    margin-bottom: 1.5rem;
+  }
+
+  .year-short {
+    --above: auto;
+    --tail: 0;
+  }
+
+  .year-under {
+    grid-column: 1 / -1;
+    padding-block: 4rem 3rem;
+  }
+
+  .year-date {
+    margin-bottom: auto;
+    font-size: 1.75rem;
+    line-height: 1.1;
+  }
+
+  .year-figure {
+    font-size: min(13rem, 25svh, calc(100cqi / (var(--digits) * 0.6)));
+    line-height: 0.72;
+  }
+
+  /* Pulls the figure's side bearing back to the column's edge. */
+  .year-figure > :first-child {
+    margin-left: -0.035em;
+  }
+
+  .year-you {
+    align-items: flex-start;
+    flex-direction: column-reverse;
+    padding: 0 0 1.75rem;
+  }
+
+  .year-agents {
+    padding: 1.75rem 0 0;
+  }
+
+  .year-unit {
+    margin: 0 0 1rem;
+    font-size: 1.25rem;
+  }
+
+  .year-agents .year-unit {
+    margin: 1.25rem 0 0;
+  }
+
+  .year-status {
+    min-height: 4.5rem;
+    margin-top: 1.25rem;
+    padding: 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .year-skip {
+    margin-top: 1rem;
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .year-month {
+    left: calc(-4.5 / 41 * 100% + 0.75rem);
+    font-size: 0.875rem;
+  }
+
+  .year-rule {
+    left: calc(-4.5 / 41 * 100%);
+  }
+
+  .year-rule::before {
+    content: "";
+  }
+}
+
+/* ---------- The landing page ---------- */
+
+/* The headline sits on both sides of the spine, so each half names the bars
+   that grow under it. */
+.hero {
+  --size: clamp(3rem, 14.5vw, 6rem);
+  padding-top: 1.5rem;
+  font-size: var(--size);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+}
+
+.hero-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-block: 1.75rem 2rem;
+}
+
+/* After the year the line carries on, and the rest hangs off it. On phones it
+   steps to the left edge first. */
+.after {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.after::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--spine);
+  border: solid var(--color-ink);
+  border-width: 1px 0 0 1px;
+  clip-path: polygon(0 0, 100% 0, 100% 1px, 1px 1px, 1px 100%, 0 100%);
+}
+
+.after > section {
+  position: relative;
+  padding-top: 5rem;
+}
+
+@media (width >= 64rem) {
+  .hero {
+    --size: min(8.6vw, 17.5svh, 11rem);
+    align-items: end;
+    padding-top: 0;
+    margin-top: -0.12em;
+    line-height: 1.03;
+  }
+
+  /* Two lines each, the right side one line lower, so the middle line reads
+     straight across: "in prompts" then "and agent". */
+  .hero-you {
+    align-self: start;
+    justify-self: end;
+    width: min-content;
+    padding-right: 0.1em;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .hero-agents {
+    padding-top: 1.03em;
+    padding-left: 0.09em;
+    white-space: nowrap;
+  }
+
+  .hero-break {
+    display: block;
+  }
+
+  /* The line starts beside the headline and runs into the year. */
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0.2em auto -1.25rem var(--spine);
+    width: 1px;
+    background: var(--color-ink);
+  }
+
+  /* The line is pinned no lower than where the year starts, so the page always
+     opens on today, however tall the window is. */
+  .hero + .year {
+    --pin: min(50svh, 5rem + min(8.6vw, 17.5svh, 11rem) * 2.97);
+    margin-top: 1.25rem;
+  }
+
+  /* Fills the first screen, so the big figures arrive with the first scroll:
+     everything above it is the header, three lines of headline and a gap. */
+  .hero-aside {
+    min-height: calc(100svh - 5.25rem - min(8.6vw, 17.5svh, 11rem) * 2.97);
+    padding: 0 1.5rem 3rem 0;
+  }
+
+  .after {
+    padding-left: 0;
+  }
+
+  .after::before {
+    top: -25rem;
+    left: var(--spine);
+    width: 1px;
+    border-width: 0 0 0 1px;
+    clip-path: none;
+  }
+
+  .after > section {
+    padding-top: 9rem;
+  }
+
+  .after > section:first-child {
+    padding-top: 3rem;
+  }
+}
+
+/* ---------- The profile ---------- */
+
+.profile-top {
+  display: grid;
+  gap: 2.25rem;
+}
+
+.profile-name {
+  font-size: clamp(2.75rem, calc(170vw / var(--letters)), 6rem);
+  margin-left: -0.05em;
+  overflow-wrap: anywhere;
+}
+
+.profile-streak {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.profile-streak dd {
+  margin-left: -0.025em;
+  font-size: min(58vw, calc(135vw / var(--digits)));
+  font-weight: 600;
+  line-height: 0.74;
+  letter-spacing: -0.06em;
+}
+
+.profile-streak dt {
+  order: 1;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 1rem;
+}
+
+.profile-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  padding-bottom: 3rem;
+}
+
+.profile-sides {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .profile-aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (width >= 64rem) {
+  .profile-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    gap: 2rem 4rem;
+  }
+
+  .profile-name {
+    font-size: clamp(3.5rem, calc(92vw / var(--letters)), 9rem);
+  }
+
+  .profile-streak {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-items: flex-end;
+    justify-content: space-between;
+    text-align: right;
+  }
+
+  .profile-streak dd {
+    margin: 0 0.02em 0 0;
+    font-size: min(calc(54vw / var(--digits)), 46svh, 30rem);
+  }
+
+  .profile-stats {
+    display: flex;
+    column-gap: 4rem;
+    align-self: end;
+  }
+
+  .year:not(.year-short) .profile-aside {
+    display: flex;
+    padding-bottom: 8rem;
+  }
+
+  .profile-sides {
+    display: grid;
+    font-size: min(4.8vw, 5rem);
+  }
+
+  .profile-sides > :first-child {
+    padding-right: 0.14em;
+    text-align: right;
+  }
+
+  .profile-sides > :last-child {
+    padding-left: 0.12em;
+    white-space: nowrap;
   }
 }

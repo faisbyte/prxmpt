@@ -26,7 +26,7 @@ export default async function OnboardingPage({ searchParams }: Props) {
       <SiteHeader />
       <Page narrow>
         <p className="mb-3 text-sm text-ink-3">Step 1 of 2</p>
-        <PageTitle lead="Your track lives at this address. The time zone decides where one day ends and the next begins.">
+        <PageTitle lead="Your profile lives at this address. The time zone decides where one day ends and the next begins.">
           Choose a handle
         </PageTitle>
         <OnboardingForm timezones={timezones} host={host} next={next} />

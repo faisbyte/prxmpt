@@ -12,8 +12,8 @@ export default function NotFound() {
     <>
       <SiteHeader />
       <Page narrow>
-        <PageTitle lead="There is no public track at this address. The profile may be private, or the handle may have changed.">
-          Nothing on this track
+        <PageTitle lead="There is no page or public profile here. A profile may be private, or its handle may have changed.">
+          Nothing at this address
         </PageTitle>
         <Link href="/" className={`${buttonSecondary} mt-8`}>
           Go to the home page

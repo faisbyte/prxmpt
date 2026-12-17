@@ -16,7 +16,7 @@ export default defineConfig({
   // differently, so it runs the visual tests without comparing pixels.
   ignoreSnapshots: !!process.env.CI,
   expect: {
-    toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: "disabled" },
+    toHaveScreenshot: { maxDiffPixels: 100, animations: "disabled" },
   },
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

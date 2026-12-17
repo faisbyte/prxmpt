@@ -1,6 +1,12 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { createToken, realBatches, signIn, uniqueHandle } from "./helpers";
+
+const overview = (page: Page) =>
+  page.getByRole("slider", { name: /activity by day$/ });
+const longYear = (page: Page) =>
+  page.getByRole("slider", { name: /year, day by day$/ });
 
 test("connect Claude Code, then see today's activity on the public profile", async ({
   page,
@@ -25,15 +31,17 @@ test("connect Claude Code, then see today's activity on the public profile", asy
     visitor.getByRole("heading", { name: "Ada Lovelace" }),
   ).toBeVisible();
   await expect(visitor.getByText(/self-reported/i).first()).toBeVisible();
-  await expect(visitor.getByTestId("current-streak")).toHaveText("1 day");
+  await expect(visitor.getByTestId("current-streak")).toHaveText("1");
+  await expect(visitor.getByText("day in the current streak")).toBeVisible();
 
-  // The playhead starts on today, and the readout breaks it down by source.
-  const slider = visitor.getByRole("slider", { name: /activity by day/ });
-  await expect(slider).toHaveAttribute("aria-valuenow", "364");
-  const readout = visitor.getByTestId("day-readout");
+  // Both views of the year start on today.
+  await expect(overview(visitor)).toHaveAttribute("aria-valuenow", "364");
+  const readout = visitor.getByTestId("overview-readout");
   await expect(readout).toContainText("claude-code");
   await expect(readout).toContainText("1 prompt");
-  await expect(readout).toContainText("1 tool call");
+  await expect(longYear(visitor)).toHaveAttribute("aria-valuenow", "364");
+  await expect(visitor.getByTestId("figure-you")).toHaveText("1");
+  await expect(visitor.getByTestId("day-readout")).toContainText("1 tool call");
 
   await visitor.getByText("Show as a table").click();
   await expect(
@@ -41,18 +49,29 @@ test("connect Claude Code, then see today's activity on the public profile", asy
   ).toBeVisible();
 });
 
-test("the pointer scrubs along the track", async ({ page }) => {
+test("the pointer scrubs along the overview", async ({ page }) => {
   await page.goto("/demo-agents");
-  const slider = page.getByRole("slider");
-  const row = page.locator('[data-variant="wide"] [data-row]').first();
-  const box = (await row.boundingBox())!;
+  const slider = overview(page);
+  const box = (await slider.boundingBox())!;
   await page.mouse.move(box.x + 2, box.y + box.height / 3);
   await expect(slider).toHaveAttribute("aria-valuenow", "0");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
   await expect(slider).toHaveAttribute("aria-valuenow", /^18\d$/);
 });
 
-test("on a phone the track wraps into rows and still scrubs", async ({
+test("a day picked in the overview opens in the long year", async ({
+  page,
+}) => {
+  await page.goto("/demo-agents");
+  await overview(page).focus();
+  for (let i = 0; i < 20; i++) await page.keyboard.press("PageDown");
+  await expect(overview(page)).toHaveAttribute("aria-valuenow", "224");
+  await page.getByRole("button", { name: "Go to this day" }).click();
+  await expect(longYear(page)).toHaveAttribute("aria-valuenow", "224");
+  await expect(longYear(page)).toBeInViewport();
+});
+
+test("a phone scrubs the overview and scrolls the year without moving sideways", async ({
   browser,
 }) => {
   const phone = await browser.newPage({
@@ -60,32 +79,39 @@ test("on a phone the track wraps into rows and still scrubs", async ({
     hasTouch: true,
   });
   await phone.goto("/demo-bursts");
-  await expect(phone.locator('[data-variant="narrow"] [data-row]')).toHaveCount(
-    4,
-  );
-  await expect(phone.locator('[data-variant="wide"]')).toBeHidden();
-  const second = phone.locator('[data-variant="narrow"] [data-row]').nth(1);
-  const box = (await second.boundingBox())!;
-  await phone.touchscreen.tap(box.x + 1, box.y + box.height / 3);
-  await expect(phone.getByRole("slider")).toHaveAttribute(
-    "aria-valuenow",
-    "92",
-  );
+  const box = (await overview(phone).boundingBox())!;
+  await phone.touchscreen.tap(box.x + box.width / 4, box.y + box.height / 3);
+  await expect(overview(phone)).toHaveAttribute("aria-valuenow", /^9\d$/);
+
+  // The figures stay pinned to the top while the days pass under them.
+  await longYear(phone).focus();
+  await phone.keyboard.press("Home");
+  // The long year starts at the first active day.
+  const oldest = (await longYear(phone).getAttribute("aria-valuemin"))!;
+  await expect(longYear(phone)).toHaveAttribute("aria-valuenow", oldest);
+  const figures = (await phone.getByTestId("day-readout").boundingBox())!;
+  expect(figures.y).toBeGreaterThanOrEqual(-1);
+  expect(figures.y).toBeLessThan(844 / 2);
+
+  expect(
+    await phone.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 });
 
-test("the keyboard moves the playhead and the readout follows", async ({
-  page,
-}) => {
+test("the keyboard moves the day and the readout follows", async ({ page }) => {
   const handle = uniqueHandle("kb");
   await signIn(page, { handle });
   await page.goto(`/${handle}`);
-  const slider = page.getByRole("slider");
+  const slider = overview(page);
+  const readout = page.getByTestId("overview-readout");
   await slider.focus();
-  await expect(page.getByTestId("day-readout")).toContainText("No activity");
-  const today = await page.getByTestId("readout-date").textContent();
+  await expect(readout).toContainText("No activity");
+  const today = await readout.textContent();
   await page.keyboard.press("ArrowLeft");
   await expect(slider).toHaveAttribute("aria-valuenow", "363");
-  await expect(page.getByTestId("readout-date")).not.toHaveText(today!);
+  await expect(readout).not.toHaveText(today!);
   await page.keyboard.press("Home");
   await expect(slider).toHaveAttribute("aria-valuenow", "0");
   await page.keyboard.press("End");
@@ -96,6 +122,6 @@ test("an unknown handle is a 404", async ({ page }) => {
   const res = await page.goto("/no-such-person-here");
   expect(res?.status()).toBe(404);
   await expect(
-    page.getByRole("heading", { name: "Nothing on this track" }),
+    page.getByRole("heading", { name: "Nothing at this address" }),
   ).toBeVisible();
 });

@@ -1,0 +1,6 @@
+/* Applied while a screenshot is taken. These move with the calendar. */
+[data-testid="months"],
+[data-testid="readout-date"],
+[data-testid="note-detail"] {
+  visibility: hidden !important;
+}
