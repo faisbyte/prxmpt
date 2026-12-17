@@ -3,7 +3,7 @@
 [![CI](https://github.com/faisbyte/prxmpt/actions/workflows/ci.yml/badge.svg)](https://github.com/faisbyte/prxmpt/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A public profile for your AI coding-agent activity. prxmpt draws a year of use as one track: your prompts above the line, your agents' active minutes below it, and your streak underneath. Each profile lives at `/<handle>` and comes with a badge for your GitHub README.
+A public profile for your AI coding-agent activity. prxmpt draws a year of use along one line, a bar for each day: your prompts on one side, your agents' active minutes on the other, and your streak on the line itself. Each profile lives at `/<handle>` and comes with a badge for your GitHub README.
 
 Activity is self-reported: it comes from your own tools, and anyone with a token can send numbers. Profiles and badges say so.
 

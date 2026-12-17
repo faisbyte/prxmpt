@@ -51,9 +51,10 @@ Next.js 16 App Router, TypeScript 6 (strict), tRPC 11, Drizzle ORM with the `pos
 - `src/lib/cli-api.ts`: the request schemas shared by the routes and the CLI. `cli-constants.ts` holds what the CLI bundle needs without zod.
 - `cli/`: the `prxmpt` npm package. `commands.ts` holds the commands; `claude-settings.ts` and `codex-config.ts` plan and undo config edits as pure functions; `history.ts` turns local transcripts into daily counts; `token-store.ts` uses the system keychain or a private file; `context.ts` is the injected environment that tests replace.
 - `src/app/[handle]/`: the public profile, its table view, model list and share image.
-- `src/app/_components/track-view.tsx`: the interactive Track. `share-card.tsx` is the Open Graph card.
-- `src/app/badge/[handle]/route.ts` and `src/lib/badge.ts`: the README badge. Its colours are hard-coded because the SVG is rendered on its own as an image.
-- `src/lib/track.ts`: pure mapping from days to the Track. `track-svg.ts` turns a layout into SVG paths for the profile, badge and share image.
+- `src/app/_components/year-scroll.tsx`: the year down the page, with its reading line and figures. `year-overview.tsx` is the same year on its side, and `profile-year.tsx` joins the two on a profile. `share-card.tsx` is the Open Graph card.
+- `src/app/badge/[handle]/route.ts` and `src/lib/badge.ts`: the README badge, a standalone SVG.
+- `src/lib/track.ts`: pure functions over a year of days (scales, streaks, text summaries). `spine.ts` turns them into positions and SVG paths for the pages, badge and share image.
+- `src/lib/themes.ts`: the site's colours for pictures drawn without its stylesheet. A test compares them with `globals.css`.
 - `src/server/demo/`: the demo personas and `seedDemo`.
 - `src/server/telemetry.ts`: `inSpan` and `errorSummary`, for the app's own tracing.
 - `tests/helpers/`: test utilities. `e2e/`: Playwright specs, with visual baselines in `e2e/__screenshots__/<platform>/`.
@@ -83,7 +84,7 @@ Next.js 16 App Router, TypeScript 6 (strict), tRPC 11, Drizzle ORM with the `pos
 
 **Design**
 
-Colour is spent on the Track only: cobalt for you (prompts), amber for agents (minutes), with the rest in cool greys. Tokens are in `src/styles/globals.css`. Copy is plain and sentence case, with no exclamation marks. See DESIGN.md.
+White page, black type, and two inks that only ever mean you (vermilion, prompts) and agents (sea green, minutes). Tokens are in `src/styles/globals.css`. Copy is plain and sentence case, with no exclamation marks. See DESIGN.md.
 
 ## Pull requests
 

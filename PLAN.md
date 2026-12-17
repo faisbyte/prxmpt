@@ -1,6 +1,6 @@
 # Plan
 
-prxmpt is a public profile with a year-long Track of how much someone uses AI chatbots and coding agents (prompts above the line, agent minutes below; see DESIGN.md), plus an SVG badge for a GitHub README. Activity is self-reported: it arrives from the user's own OpenTelemetry exporter.
+prxmpt is a public profile that draws a year of how much someone uses AI chatbots and coding agents along one line (prompts on one side, agent minutes on the other; see DESIGN.md), plus an SVG badge for a GitHub README. Activity is self-reported: it arrives from the user's own OpenTelemetry exporter.
 
 ## Decisions
 
@@ -135,6 +135,7 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 15. **feat/live-server**: the CLI's default server is the production deployment, https://prxmpt.xyz.
 16. **feat/npm-name**: the CLI is published as `@prxmpt/cli`; every page and message shows `npx @prxmpt/cli`.
 17. **feat/codex-live**: live Codex activity, with sessions and active minutes worked out from its events; `connect` stops Codex sending command output; the privacy page says what the exporters send.
+18. **feat/scroll-design**, **feat/scroll-badge**, **feat/scroll-share**: the year runs down the page and scrolling moves through it. Replaces the Track on every page, the badge, the share image and the icon, with colours checked against `globals.css` by a test.
 
 ## Next steps (out of scope for v1)
 
@@ -144,4 +145,4 @@ Each milestone is one branch, built test-first, merged with a squash once tests,
 - Cumulative-temporality metrics.
 - Pruning `ingest_keys` rows older than the 365-day ingest window (older events are rejected anyway, so their keys are no longer needed).
 - Leaderboards by absolute `score`.
-- Time of day on the Track. It needs hour buckets in `daily_activity` (24 counts per day would do, still count-only), which is an ingest and storage change.
+- Time of day on the chart. It needs hour buckets in `daily_activity` (24 counts per day would do, still count-only), which is an ingest and storage change.

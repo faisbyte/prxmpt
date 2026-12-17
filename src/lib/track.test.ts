@@ -5,7 +5,6 @@ import {
   agentsOnly,
   binDays,
   describeDay,
-  layoutTrack,
   signalScale,
   streakRuns,
   trackDays,
@@ -113,6 +112,13 @@ describe("trackDays", () => {
     expect(east.at(-1)!.date).toBe("2027-01-01");
     expect(west.at(-1)!.date).toBe("2026-12-31");
   });
+});
+
+test("agents worked alone when there are minutes and no prompts", () => {
+  const day = { date: "2026-03-10", active: true };
+  expect(agentsOnly({ ...day, you: 0, agents: 30 })).toBe(true);
+  expect(agentsOnly({ ...day, you: 1, agents: 30 })).toBe(false);
+  expect(agentsOnly({ ...day, you: 0, agents: 0 })).toBe(false);
 });
 
 describe("signalScale", () => {
@@ -248,160 +254,6 @@ describe("binDays", () => {
 
   test("a year in weeks is 53 bins", () => {
     expect(binDays(trackDays([], "2026-03-10"), 7)).toHaveLength(53);
-  });
-});
-
-describe("layoutTrack", () => {
-  const today = "2026-03-10";
-  const year = trackDays(
-    [
-      day(today, 10, 60),
-      day(addDays(today, -1), 0, 30),
-      day("2026-01-01", 4, 0, 0),
-    ],
-    today,
-  );
-
-  test("one row: one slot per day across the full width", () => {
-    const track = layoutTrack(year, { width: 730, rowHeight: 100, rows: 1 });
-    expect(track.width).toBe(730);
-    expect(track.rows).toHaveLength(1);
-    const [row] = track.rows;
-    expect(row!.bars).toHaveLength(365);
-    expect(row!.bars[0]!.x).toBeCloseTo(0.3);
-    expect(row!.bars[364]!.x + row!.bars[364]!.width).toBeLessThanOrEqual(730);
-    expect(row!.slot).toBe(2);
-  });
-
-  test("empty days have no bars above or below", () => {
-    const bar = layoutTrack(year, { width: 730, rowHeight: 100, rows: 1 })
-      .rows[0]!.bars[0]!;
-    expect(bar).toMatchObject({ up: 0, down: 0 });
-  });
-
-  test("prompts go up, agent minutes go down, each on its own scale", () => {
-    const track = layoutTrack(year, { width: 730, rowHeight: 100, rows: 1 });
-    const bars = track.rows[0]!.bars;
-    const last = bars[364]!;
-    expect(last.up).toBeCloseTo(track.half);
-    expect(last.down).toBeCloseTo(track.half);
-    const yesterday = bars[363]!;
-    expect(yesterday.up).toBe(0);
-    expect(yesterday.down).toBeCloseTo(track.half * Math.sqrt(30 / 60));
-  });
-
-  test("a day with agent minutes and no prompts is agents only", () => {
-    expect(agentsOnly(year[363]!)).toBe(true);
-    expect(agentsOnly(year[364]!)).toBe(false);
-    expect(agentsOnly({ ...year[363]!, agents: 0 })).toBe(false);
-  });
-
-  test("a day under the threshold is drawn quiet", () => {
-    const bars = layoutTrack(year, { width: 730, rowHeight: 100, rows: 1 })
-      .rows[0]!.bars;
-    const quiet = bars.find((b) => b.date === "2026-01-01")!;
-    expect(quiet.tone).toBe("quiet");
-    expect(bars[364]!.tone).toBe("active");
-  });
-
-  test("tiny values still get a visible bar", () => {
-    const days = trackDays(
-      [day(today, 1, 0), day(addDays(today, -1), 40_000, 0)],
-      today,
-    );
-    const bar = layoutTrack(days, { width: 730, rowHeight: 100, rows: 1 })
-      .rows[0]!.bars[364]!;
-    expect(bar.up).toBeGreaterThanOrEqual(1.5);
-  });
-
-  test("four rows split the year into quarters stacked top to bottom", () => {
-    const track = layoutTrack(year, { width: 300, rowHeight: 80, rows: 4 });
-    expect(track.rows.map((r) => [r.from, r.to])).toEqual([
-      [0, 92],
-      [92, 184],
-      [184, 276],
-      [276, 365],
-    ]);
-    expect(track.rows.map((r) => r.y)).toEqual([0, 80, 160, 240]);
-    expect(track.height).toBe(320);
-    expect(track.rows[3]!.bars.at(-1)!.date).toBe(today);
-  });
-
-  test("the playhead index maps to a row and an x position", () => {
-    const track = layoutTrack(year, { width: 300, rowHeight: 80, rows: 4 });
-    expect(track.locate(0)).toMatchObject({ row: 0, x: 300 / 92 / 2 });
-    expect(track.locate(364)).toMatchObject({ row: 3 });
-    expect(track.locate(92)).toMatchObject({ row: 1 });
-  });
-
-  test("a point on the track maps back to the nearest day", () => {
-    const track = layoutTrack(year, { width: 730, rowHeight: 100, rows: 1 });
-    expect(track.indexAt(0, 50)).toBe(0);
-    expect(track.indexAt(729, 50)).toBe(364);
-    expect(track.indexAt(201, 50)).toBe(100);
-    expect(track.indexAt(-30, 50)).toBe(0);
-    expect(track.indexAt(9999, 50)).toBe(364);
-    const quarters = layoutTrack(year, { width: 300, rowHeight: 80, rows: 4 });
-    expect(quarters.indexAt(0, 85)).toBe(92);
-  });
-
-  test("month marks sit on the first day of each month in a row", () => {
-    const track = layoutTrack(year, { width: 730, rowHeight: 100, rows: 1 });
-    const months = track.rows[0]!.months;
-    expect(months.map((m) => m.label)).toEqual([
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-      "Jan",
-      "Feb",
-      "Mar",
-    ]);
-    expect(months[0]!.x).toBe(track.rows[0]!.bars[21]!.x);
-  });
-
-  test("streaks can be given, for binned days whose own runs mean nothing", () => {
-    const weeks = binDays(
-      trackDays([], today).map((d) => ({ ...d, active: true })),
-      7,
-    );
-    const track = layoutTrack(weeks, {
-      width: 530,
-      rowHeight: 64,
-      rows: 1,
-      runs: { current: { from: 50, to: 52, length: 17 }, longest: null },
-    });
-    const [mark] = track.rows[0]!.streaks;
-    expect(track.rows[0]!.streaks).toHaveLength(1);
-    expect(mark).toMatchObject({ kind: "current", length: 17, last: true });
-    expect(mark!.x1).toBeCloseTo(track.rows[0]!.bars[50]!.x);
-  });
-
-  test("streak marks sit in the band under the waveform", () => {
-    const track = layoutTrack(year, { width: 730, rowHeight: 100, rows: 1 });
-    const row = track.rows[0]!;
-    expect(row.bottom).toBe(row.mid + track.half + 1);
-    expect(row.streakY).toBeGreaterThan(row.bottom);
-    expect(row.streakY + 3).toBeLessThanOrEqual(row.y + track.rowHeight);
-  });
-
-  test("streak marks span their days and split across rows", () => {
-    const days = trackDays([], today).map((d, i) => ({
-      ...d,
-      active: i >= 80,
-    }));
-    const track = layoutTrack(days, { width: 300, rowHeight: 80, rows: 4 });
-    const marks = track.rows.flatMap((r) => r.streaks);
-    expect(marks.every((m) => m.kind === "current")).toBe(true);
-    expect(marks).toHaveLength(4);
-    expect(marks[0]!.x1).toBeCloseTo(track.rows[0]!.bars[80]!.x);
-    expect(marks.at(-1)!.last).toBe(true);
-    expect(marks.slice(0, -1).every((m) => !m.last)).toBe(true);
   });
 });
 
