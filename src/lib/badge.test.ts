@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 import { renderBadge } from "./badge";
@@ -18,6 +19,20 @@ const base = {
 
 const paths = (svg: string, cls: string) =>
   svg.match(new RegExp(`<path class="${cls}" d="([^"]*)"`))?.[1] ?? "";
+
+/** The colour tokens of globals.css, as the website shows them. */
+function siteTokens(theme: "light" | "dark") {
+  const css = readFileSync("src/styles/globals.css", "utf8");
+  const dark = css.indexOf("@media (prefers-color-scheme: dark)");
+  const block = theme === "dark" ? css.slice(dark) : css.slice(0, dark);
+  const tokens: Record<string, string> = {};
+  for (const [, name, value] of block.matchAll(
+    /--color-([\w-]+):\s*(#[0-9a-f]{6})/g,
+  )) {
+    tokens[name!] ??= value!;
+  }
+  return tokens;
+}
 
 describe("renderBadge", () => {
   const svg = renderBadge(base);
@@ -58,7 +73,7 @@ describe("renderBadge", () => {
     expect(width).toBeLessThan(10);
   });
 
-  test("marks today with the playhead", () => {
+  test("marks today", () => {
     expect(svg).toContain('class="ph"');
   });
 
@@ -80,20 +95,39 @@ describe("renderBadge", () => {
     );
   });
 
-  test("light by default, with an opaque background so it reads on dark pages too", () => {
-    expect(svg).toContain('fill="#ffffff"');
-    expect(svg).toContain(".y{fill:#3155d6}");
-    expect(svg).toContain(".a{fill:#b26a00}");
+  test.each(["light", "dark"] as const)(
+    "the %s badge uses the website's own colours",
+    (theme) => {
+      const site = siteTokens(theme);
+      const svg = renderBadge({ ...base, theme });
+      expect(svg).toContain(`.y{fill:${site.you}}`);
+      expect(svg).toContain(`.a{fill:${site.agents}}`);
+      expect(svg).toContain(`.q{fill:${site.quiet}}`);
+      expect(svg).toContain(`.lng{fill:${site["streak-longest"]}}`);
+      expect(svg).toContain(`.cap,.cur,.ph{fill:${site.ink}}`);
+      // Opaque, so it reads on any page it is pasted into.
+      expect(svg).toMatch(
+        new RegExp(`<rect [^>]*width="479"[^>]*fill="${site.page}"`),
+      );
+    },
+  );
+
+  test("is light unless asked otherwise", () => {
+    expect(svg).toBe(renderBadge({ ...base, theme: "light" }));
   });
 
-  test("the dark theme uses the dark steps", () => {
-    const dark = renderBadge({ ...base, theme: "dark" });
-    expect(dark).toContain('fill="#181b20"');
-    expect(dark).toContain(".y{fill:#6d89f2}");
-    expect(dark).toContain(".a{fill:#d4841a}");
+  test("has square corners, like the site", () => {
+    expect(svg).not.toMatch(/ rx=/);
   });
 
-  test("an empty year still renders the line and the playhead", () => {
+  test("draws the streak on the centre line", () => {
+    const axis = Number(/<path class="ax" d="M0 ([\d.]+)H/.exec(svg)?.[1]);
+    const [, top, height] =
+      /^M[\d.]+ ([\d.]+)h[\d.]+v([\d.]+)/.exec(paths(svg, "cur")) ?? [];
+    expect(Number(top) + Number(height) / 2).toBe(axis);
+  });
+
+  test("an empty year still renders the line and today's marker", () => {
     const empty = renderBadge({
       ...base,
       days: trackDays([], today),

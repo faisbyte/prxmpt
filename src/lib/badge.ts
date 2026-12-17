@@ -1,38 +1,30 @@
 import { plural } from "./format";
-import {
-  binDays,
-  layoutTrack,
-  streakRuns,
-  type Run,
-  type TrackDay,
-} from "./track";
-import { trackPaths } from "./track-svg";
+import { overviewMarks } from "./spine";
+import { binDays, streakRuns, type Run, type TrackDay } from "./track";
 
 // Colours are fixed here rather than read from CSS: GitHub renders the SVG on
-// its own, as an image, with no access to the site's stylesheet. The series
-// steps match the site's tokens and pass the dataviz validator per theme.
+// its own, as an image, with no access to the site's stylesheet. They are the
+// tokens of globals.css, and badge.test.ts fails if the two drift apart.
 const THEMES = {
   light: {
     background: "#ffffff",
-    border: "#dde1e6",
-    text: "#16181d",
-    muted: "#5f6571",
-    you: "#3155d6",
-    agents: "#b26a00",
-    quiet: "#b9bec6",
-    axis: "#dde1e6",
-    longest: "#9aa0a9",
+    border: "#dbdbdb",
+    text: "#000000",
+    muted: "#6b6b6b",
+    you: "#e23a16",
+    agents: "#007d66",
+    quiet: "#c9c9c9",
+    longest: "#8c8c8c",
   },
   dark: {
-    background: "#181b20",
-    border: "#2c3138",
-    text: "#eceef2",
-    muted: "#8f95a1",
-    you: "#6d89f2",
-    agents: "#d4841a",
-    quiet: "#454b54",
-    axis: "#2c3138",
-    longest: "#5d636d",
+    background: "#0a0a0a",
+    border: "#3b3b3b",
+    text: "#ffffff",
+    muted: "#949494",
+    you: "#ff5a36",
+    agents: "#1fa392",
+    quiet: "#4a4a4a",
+    longest: "#8c8c8c",
   },
 } as const;
 
@@ -41,8 +33,7 @@ export type BadgeTheme = keyof typeof THEMES;
 const WIDTH = 480;
 const HEIGHT = 136;
 const PAD = 16;
-const TRACK_TOP = 40;
-const ROW_HEIGHT = 64;
+const CHART_TOP = 40;
 const FONT = "system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
 
 const escape = (s: string) =>
@@ -53,8 +44,8 @@ const escape = (s: string) =>
   );
 
 /**
- * The README badge: the year as a weekly Track, so bars stay a few pixels
- * wide when GitHub scales the image down. Self-contained, no scripts or fonts.
+ * The README badge: the year on its side, as at the top of a profile, in
+ * weeks so that bars stay a few pixels wide when GitHub scales the image down. Self-contained, no scripts or fonts.
  */
 export function renderBadge({
   handle,
@@ -90,49 +81,48 @@ export function renderBadge({
       length: r.length,
     };
   const daily = streakRuns(days);
-  const track = layoutTrack(weeks, {
+  const m = overviewMarks(weeks, {
     width: WIDTH - PAD * 2,
-    rowHeight: ROW_HEIGHT,
-    rows: 1,
+    half: 31,
+    channel: 3,
+    streak: 4,
+    cap: 2,
     runs: { current: toWeeks(daily.current), longest: toWeeks(daily.longest) },
   });
-  const p = trackPaths(track);
-  const row = track.rows[0]!;
-  const head = Math.round(track.locate(row.to - 1).x * 100) / 100;
 
   const style = [
     `text{font-family:${FONT}}`,
     `.y{fill:${t.you}}`,
     `.a{fill:${t.agents}}`,
     `.q{fill:${t.quiet}}`,
-    `.cap,.cur{fill:${t.text}}`,
+    `.cap,.cur,.ph{fill:${t.text}}`,
     `.lng{fill:${t.longest}}`,
-    `.ax{stroke:${t.axis};stroke-width:1;fill:none}`,
-    `.ph{fill:${t.text};stroke:${t.text}}`,
+    `.ax{stroke:${t.text};stroke-width:1;fill:none}`,
   ].join("");
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${escape(title)}">`,
     `<title>${escape(title)}</title>`,
     `<style>${style}</style>`,
-    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${HEIGHT - 1}" rx="12" fill="${t.background}" stroke="${t.border}"/>`,
-    `<text x="${PAD}" y="28" font-size="13" font-weight="600" fill="${t.text}">@${escape(handle)}</text>`,
-    `<text x="${WIDTH - PAD}" y="28" font-size="12" font-weight="600" text-anchor="end" fill="${t.text}">${escape(streak)}</text>`,
-    `<g transform="translate(${PAD} ${TRACK_TOP})">`,
-    `<path class="ax" d="${p.axis}"/>`,
-    `<path class="q" d="${p.quiet}"/>`,
-    `<path class="y" d="${p.you}"/>`,
-    `<path class="a" d="${p.agents}"/>`,
-    `<path class="cap" d="${p.caps}"/>`,
-    `<path class="lng" d="${p.longest}"/>`,
-    `<path class="cur" d="${p.current}"/>`,
-    `<g class="ph"><path d="M${head - 3.5} -7h7l-3.5 4z" stroke="none"/><path d="M${head} -3V${row.bottom}" stroke-width="1"/></g>`,
+    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${HEIGHT - 1}" fill="${t.background}" stroke="${t.border}"/>`,
+    `<text x="${PAD}" y="27" font-size="15" font-weight="700" fill="${t.text}">@${escape(handle)}</text>`,
+    `<text x="${WIDTH - PAD}" y="27" font-size="15" font-weight="700" text-anchor="end" fill="${t.text}">${escape(streak)}</text>`,
+    `<g transform="translate(${PAD} ${CHART_TOP})">`,
+    `<path class="ax" d="${m.axis}"/>`,
+    `<path class="q" d="${m.quiet}"/>`,
+    `<path class="y" d="${m.you}"/>`,
+    `<path class="a" d="${m.agents}"/>`,
+    `<path class="cap" d="${m.caps}"/>`,
+    `<path class="lng" d="${m.longest}"/>`,
+    `<path class="cur" d="${m.current}"/>`,
+    // Today: a thin line with heavy ends, the marker of the profile's chart.
+    `<path class="ph" d="M${m.now - 0.5} -4h1v${m.height + 8}h-1zM${m.now - 1.5} -4h3v5h-3zM${m.now - 1.5} ${m.height - 1}h3v5h-3z"/>`,
     `</g>`,
-    `<rect class="y" x="${PAD}" y="115" width="8" height="8" rx="2"/>`,
-    `<text x="${PAD + 12}" y="122" font-size="10" fill="${t.muted}">You</text>`,
-    `<rect class="a" x="${PAD + 44}" y="115" width="8" height="8" rx="2"/>`,
-    `<text x="${PAD + 56}" y="122" font-size="10" fill="${t.muted}">Agents</text>`,
-    `<text x="${WIDTH - PAD}" y="122" font-size="10" text-anchor="end" fill="${t.muted}">${escape(`${plural(activeDays, "active day")}, self-reported on ${site}`)}</text>`,
+    `<rect class="y" x="${PAD}" y="117" width="8" height="8"/>`,
+    `<text x="${PAD + 12}" y="125" font-size="11" fill="${t.muted}">You</text>`,
+    `<rect class="a" x="${PAD + 46}" y="117" width="8" height="8"/>`,
+    `<text x="${PAD + 58}" y="125" font-size="11" fill="${t.muted}">Agents</text>`,
+    `<text x="${WIDTH - PAD}" y="125" font-size="11" text-anchor="end" fill="${t.muted}">${escape(`${plural(activeDays, "active day")}, self-reported on ${site}`)}</text>`,
     `</svg>`,
   ].join("");
 }

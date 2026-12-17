@@ -8,6 +8,7 @@ import {
   MONTHS,
   signalScale,
   streakRuns,
+  type Run,
   type TrackDay,
 } from "./track";
 
@@ -169,6 +170,69 @@ export function overviewPaths(days: TrackDay[]) {
     }
   }
   return out;
+}
+
+/**
+ * The overview at a fixed size in pixels, for pictures that can't stretch a
+ * path: the README badge and the share image. `channel` is the room on each
+ * side of the line, where streaks are drawn.
+ */
+export function overviewMarks(
+  days: TrackDay[],
+  {
+    width,
+    half,
+    channel,
+    streak,
+    cap,
+    runs = streakRuns(days),
+  }: {
+    width: number;
+    half: number;
+    channel: number;
+    /** Thickness of a streak mark. */
+    streak: number;
+    /** Length of the cap on a clipped bar. */
+    cap: number;
+    /** Streaks by index into `days`; computed from them unless given. */
+    runs?: ReturnType<typeof streakRuns>;
+  },
+) {
+  const slot = width / days.length;
+  const mid = half + channel;
+  const out = { you: "", agents: "", quiet: "", caps: "" };
+  for (const b of barsOf(days)) {
+    const x = (b.index + 0.125) * slot;
+    const w = slot * 0.75;
+    const you = b.you * half;
+    const agents = b.agents * half;
+    const active = b.tone === "active";
+    if (you > 0) out[active ? "you" : "quiet"] += rect(x, half - you, w, you);
+    if (agents > 0)
+      out[active ? "agents" : "quiet"] += rect(x, mid + channel, w, agents);
+    if (b.youClipped) out.caps += rect(x, 0, w, cap);
+    if (b.agentsClipped)
+      out.caps += rect(x, mid + channel + half - cap, w, cap);
+  }
+  const run = (r: Run | null) =>
+    r
+      ? rect(
+          r.from * slot,
+          mid - streak / 2,
+          (r.to - r.from + 1) * slot,
+          streak,
+        )
+      : "";
+  return {
+    ...out,
+    axis: `M0 ${round(mid)}H${round(width)}`,
+    current: run(runs.current),
+    longest: run(runs.longest),
+    mid,
+    height: mid * 2,
+    /** The middle of the last day. */
+    now: round((days.length - 0.5) * slot),
+  };
 }
 
 /** Where a day falls in its run of active days, or null outside a streak. */

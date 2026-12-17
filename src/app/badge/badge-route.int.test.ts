@@ -48,7 +48,7 @@ test("serves an SVG of the user's year with cache headers", async () => {
 test("?theme=dark serves the dark variant", async () => {
   await ada();
   const svg = await (await get("/badge/ada.svg?theme=dark")).text();
-  expect(svg).toContain('fill="#181b20"');
+  expect(svg).toContain('fill="#0a0a0a"');
 });
 
 test("unknown and private profiles are 404s", async () => {

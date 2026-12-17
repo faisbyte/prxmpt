@@ -4,6 +4,7 @@ import { addDays } from "./dates";
 import {
   layoutSpine,
   NOTE_GAP,
+  overviewMarks,
   overviewPaths,
   spinePaths,
   streakDay,
@@ -127,6 +128,55 @@ describe("paths", () => {
     expect(xs[0]).toBeLessThan(4);
     expect(xs[1]).toBeGreaterThan(364 * 4);
     expect(p.you + p.agents).not.toMatch(/NaN|\.\d{3}/);
+  });
+});
+
+describe("overviewMarks", () => {
+  const size = { width: 730, half: 100, channel: 3, streak: 4, cap: 2 };
+  const boxes = (d: string) =>
+    [...d.matchAll(/M([\d.]+) ([\d.]+)h([\d.]+)v([\d.]+)h-[\d.]+z/g)].map((m) =>
+      m.slice(1).map(Number),
+    ) as [number, number, number, number][];
+
+  test("prompts stand on the line and agent minutes hang from it", () => {
+    const m = overviewMarks(year({ 0: busy }), size);
+    expect(m.mid).toBe(103);
+    expect(m.height).toBe(206);
+    const [[x, y, w, h]] = boxes(m.you) as [[number, number, number, number]];
+    expect([y, h]).toEqual([0, 100]);
+    expect(x).toBeGreaterThanOrEqual(728);
+    expect(x + w).toBeLessThanOrEqual(730);
+    expect(boxes(m.agents)[0]!.slice(1, 2)).toEqual([106]);
+    expect(m.now).toBe(729);
+  });
+
+  test("streaks are drawn on the line, under the days they cover", () => {
+    const m = overviewMarks(
+      year({ 0: busy, 1: busy, 100: busy, 101: busy, 102: busy }),
+      size,
+    );
+    expect(boxes(m.current)).toEqual([[726, 101, 4, 4]]);
+    expect(boxes(m.longest)).toEqual([[524, 101, 6, 4]]);
+  });
+
+  test("days off the scale end in a cap, and quiet days stay apart", () => {
+    const filled: Record<number, Partial<TrackDay>> = {
+      50: { you: 1, agents: 0, active: false },
+      200: { you: 5000, agents: 0, active: true },
+    };
+    for (let i = 0; i < 40; i++) filled[i] = busy;
+    const m = overviewMarks(year(filled), size);
+    expect(boxes(m.caps)).toHaveLength(1);
+    expect(boxes(m.caps)[0]!.slice(1, 2)).toEqual([0]);
+    expect(boxes(m.quiet)).toHaveLength(1);
+  });
+
+  test("an empty year is only the line", () => {
+    const m = overviewMarks(year(), size);
+    expect(m.axis).toBe("M0 103H730");
+    expect(m.you + m.agents + m.quiet + m.caps + m.current + m.longest).toBe(
+      "",
+    );
   });
 });
 
