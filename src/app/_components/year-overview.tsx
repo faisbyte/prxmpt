@@ -23,15 +23,22 @@ function Half({
     <svg
       viewBox={`0 0 ${paths.width} ${SPAN}`}
       preserveAspectRatio="none"
-      className={`absolute left-0 h-[calc(50%-4px)] w-full ${
+      className={`absolute left-0 h-[calc(50%-4px)] w-full max-sm:[shape-rendering:crispEdges] ${
         side === "you" ? "top-0 -scale-y-100" : "bottom-0"
       }`}
       aria-hidden
     >
-      <path d={paths.quiet[side]} className="fill-quiet" />
+      {/* A day is under a pixel wide on a phone, which draws as a faded line.
+          The outline, and snapping to whole pixels, keep it solid. */}
+      <path
+        d={paths.quiet[side]}
+        vectorEffect="non-scaling-stroke"
+        className="fill-quiet stroke-quiet sm:stroke-none"
+      />
       <path
         d={paths[side]}
-        className={side === "you" ? "fill-you" : "fill-agents"}
+        vectorEffect="non-scaling-stroke"
+        className={`sm:stroke-none ${side === "you" ? "fill-you stroke-you" : "fill-agents stroke-agents"}`}
       />
       <path d={paths.caps[side]} className="fill-ink" />
     </svg>

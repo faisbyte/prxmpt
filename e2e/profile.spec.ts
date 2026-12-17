@@ -100,6 +100,41 @@ test("a phone scrubs the overview and scrolls the year without moving sideways",
   ).toBeLessThanOrEqual(0);
 });
 
+test("a phone shows the bars of the overview in full colour", async ({
+  browser,
+}) => {
+  const phone = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    colorScheme: "light",
+  });
+  await phone.goto("/demo-chat");
+  const shot = (await overview(phone).screenshot()).toString("base64");
+  // Columns with at least 10 pixels of the exact ink, not a faded edge of it.
+  const solid = await phone.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, image.width, image.height);
+    let columns = 0;
+    for (let x = 0; x < image.width; x++) {
+      let run = 0;
+      for (let y = 0; y < image.height; y++) {
+        const i = (y * image.width + x) * 4;
+        if (data[i] === 226 && data[i + 1] === 58 && data[i + 2] === 22) run++;
+      }
+      if (run >= 10) columns++;
+    }
+    return columns;
+  }, shot);
+  // 120 active days, some next to each other.
+  expect(solid).toBeGreaterThan(60);
+});
+
 test("the keyboard moves the day and the readout follows", async ({ page }) => {
   const handle = uniqueHandle("kb");
   await signIn(page, { handle });
