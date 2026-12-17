@@ -29,6 +29,15 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
         await shoot(page, `home-${suffix}`);
       });
 
+      test("home, signed in", async ({ page }) => {
+        await signIn(page, { handle: `visual-home-${device}-${colorScheme}` });
+        await page.goto("/");
+        // The rest of the page is the same as signed out.
+        await expect(page).toHaveScreenshot(`home-signed-in-${suffix}`, {
+          mask: [page.getByTestId("months"), page.getByTestId("readout-date")],
+        });
+      });
+
       test("sign-in", async ({ page }) => {
         await page.goto("/signin");
         await shoot(page, `signin-${suffix}`);

@@ -15,7 +15,7 @@ const PUBLIC = [
   "/demo-new",
   "/no-such-person-here",
 ];
-const SIGNED_IN = ["/settings", "/settings/tokens", "/settings/sources"];
+const SIGNED_IN = ["/", "/settings", "/settings/tokens", "/settings/sources"];
 
 async function expectNoViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page })
@@ -67,7 +67,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     for (const path of SIGNED_IN) {
-      test(`${path} passes axe`, async ({ page }) => {
+      test(`${path} passes axe when signed in`, async ({ page }) => {
         await signIn(page, { handle: uniqueHandle("a11y") });
         await page.goto(path);
         await expectNoViolations(page);

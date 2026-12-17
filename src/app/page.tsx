@@ -20,6 +20,7 @@ import {
   SUBSTANTIVE_PROMPT_MIN_LENGTH,
   WEIGHTS,
 } from "~/server/scoring/config";
+import { api } from "~/trpc/server";
 
 const SIGNAL_ROWS = [
   {
@@ -88,6 +89,7 @@ const READING = [
 
 export default async function Home() {
   const [session, origin] = await Promise.all([auth(), requestOrigin()]);
+  const me = session && (await api.user.me());
   // The example is computed, not stored: the same deterministic year the
   // demo-agents profile is seeded with.
   const example = demoProfile(
@@ -98,10 +100,17 @@ export default async function Home() {
   return (
     <>
       <SiteHeader>
-        {session ? (
-          <Link href="/settings" className={navLink}>
-            Settings
-          </Link>
+        {me ? (
+          <>
+            {me.handle && (
+              <Link href={`/${me.handle}`} className={navLink}>
+                Your profile
+              </Link>
+            )}
+            <Link href="/settings" className={navLink}>
+              Settings
+            </Link>
+          </>
         ) : (
           <Link href="/signin" className={navLink}>
             Sign in
@@ -122,9 +131,12 @@ export default async function Home() {
               prompts.
             </p>
             <div className="flex flex-wrap gap-3">
-              {session ? (
-                <Link href="/settings" className={buttonPrimary}>
-                  Go to settings
+              {me ? (
+                <Link
+                  href={me.handle ? `/${me.handle}` : "/onboarding"}
+                  className={buttonPrimary}
+                >
+                  {me.handle ? "See your profile" : "Choose a handle"}
                 </Link>
               ) : (
                 <form
